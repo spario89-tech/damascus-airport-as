@@ -1,4 +1,4 @@
-const CACHE_NAME = 'damascus-airport-as-v2';
+const CACHE_NAME = 'damascus-airport-as-v4';
 const ASSETS_TO_CACHE = [
   './',
   './master.html',

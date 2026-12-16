@@ -1175,34 +1175,7 @@ const OFFLINE_QUEUE_KEY = 'airport_inspection_v2_offline_queue';
 let isSyncing = false;
 let realtimePollTimer = null;
 
-function updateNetStatusBadge() {
-  const online = navigator.onLine;
-  const q = getOfflineQueue();
-  let el = document.getElementById('netStatusBadge');
-  if (!el) {
-    const actions = document.querySelector('header .header-actions');
-    if (actions) {
-      el = document.createElement('span');
-      el.id = 'netStatusBadge';
-      el.style.cssText = 'padding:4px 10px;border-radius:4px;font-size:12px;font-weight:bold;border:1px solid rgba(255,255,255,0.4);';
-      actions.prepend(el);
-    }
-  }
-  if (!el) return;
-  if (!online) {
-    el.textContent = q.length ? `أوفلاين (${q.length} بانتظار المزامنة)` : 'أوفلاين (محلي)';
-    el.style.background = '#fef08a';
-    el.style.color = '#854d0e';
-  } else if (q.length > 0 || isSyncing) {
-    el.textContent = `جاري المزامنة (${q.length})...`;
-    el.style.background = '#dbeafe';
-    el.style.color = '#1e3a8a';
-  } else {
-    el.textContent = 'متصل • Supabase';
-    el.style.background = '#dcfce7';
-    el.style.color = '#166534';
-  }
-}
+function updateNetStatusBadge() {}
 
 function getOfflineQueue() {
   try {

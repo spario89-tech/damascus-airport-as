@@ -297,15 +297,8 @@ tr.row-zone { background: #e0f2fe; color: #075985; }
     </div>
     <div id="qrReader"></div>
     <div id="qrErrorMsg" class="error-msg hidden"></div>
-    <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
-      <label for="manualQrInput" style="font-size:12px; color:#475569;">إدخال رمز الموقع يدوياً (للتجربة المحلية قبل الرفع على HTTPS):</label>
-      <div class="row-inline">
-        <input type="text" id="manualQrInput" placeholder="مثال: DAM_ZONE_MIZAN" style="flex:1;" />
-        <button type="button" class="btn-primary" onclick="submitManualQr()">تأكيد</button>
-      </div>
-    </div>
   </div>
-</div>
+</div></div>
 
 <script>
 const STORAGE_KEY = 'airport_inspection_v2_data';
@@ -673,6 +666,9 @@ function endGateShift() {
 
 let qrScannerInstance = null;
 let qrScanAction = null;
+let nativeMediaStream = null;
+let nativeScanLoopId = null;
+let qrHandledOnce = false;
 
 function openQrScanner(action) {
   if (action === 'start') {
@@ -684,51 +680,109 @@ function openQrScanner(action) {
     }
   }
   qrScanAction = action;
-  document.getElementById('qrModalTitle').textContent = action === 'start' ? 'مسح QR لمباشرة العمل في الموقع' : 'مسح QR لإنهاء العمل في الموقع';
+  qrHandledOnce = false;
+  document.getElementById('qrModalTitle').textContent = action === 'start' ? 'مسح رمز QR للمباشرة' : 'مسح رمز QR للإنهاء';
   const errEl = document.getElementById('qrErrorMsg');
+  const readerEl = document.getElementById('qrReader');
   errEl.classList.add('hidden');
   errEl.textContent = '';
-  document.getElementById('manualQrInput').value = '';
+  if (readerEl) readerEl.innerHTML = '';
   document.getElementById('qrModal').classList.remove('hidden');
+  startCameraScanner();
+}
 
-  if (typeof Html5Qrcode !== 'undefined') {
-    try {
+async function startCameraScanner() {
+  const errEl = document.getElementById('qrErrorMsg');
+  const readerEl = document.getElementById('qrReader');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    errEl.textContent = 'تعذر فتح الكاميرا على هذا الرابط أو المتصفح.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  try {
+    if ('BarcodeDetector' in window) {
+      let detector = null;
+      try {
+        detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      } catch (e) {
+        detector = null;
+      }
+      if (detector) {
+        nativeMediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        const video = document.createElement('video');
+        video.setAttribute('playsinline', 'true');
+        video.setAttribute('autoplay', 'true');
+        video.muted = true;
+        video.style.cssText = 'width:100%;max-height:280px;background:#000;border-radius:4px;';
+        video.srcObject = nativeMediaStream;
+        readerEl.appendChild(video);
+        await video.play().catch(() => {});
+
+        const scanTick = async () => {
+          if (!nativeMediaStream || qrHandledOnce) return;
+          try {
+            if (video.readyState >= 2) {
+              const codes = await detector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue && !qrHandledOnce) {
+                qrHandledOnce = true;
+                handleScannedQr(codes[0].rawValue);
+                return;
+              }
+            }
+          } catch (e) {}
+          nativeScanLoopId = requestAnimationFrame(scanTick);
+        };
+        nativeScanLoopId = requestAnimationFrame(scanTick);
+        return;
+      }
+    }
+
+    if (typeof Html5Qrcode !== 'undefined') {
       qrScannerInstance = new Html5Qrcode('qrReader');
-      qrScannerInstance.start(
+      await qrScannerInstance.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
+        { fps: 12, qrbox: { width: 220, height: 220 } },
         (decodedText) => {
-          handleScannedQr(decodedText);
+          if (!qrHandledOnce) {
+            qrHandledOnce = true;
+            handleScannedQr(decodedText);
+          }
         },
         () => {}
-      ).catch(() => {
-        errEl.textContent = 'تعذر فتح الكاميرا (تتطلب رابط HTTPS على الموبايل). يمكنك استخدام الإدخال اليدوي أدناه للتجربة.';
-        errEl.classList.remove('hidden');
-      });
-    } catch (e) {
-      errEl.textContent = 'تعذر تشغيل الماسح، استخدم الإدخال اليدوي أدناه.';
-      errEl.classList.remove('hidden');
+      );
+    } else {
+      throw new Error('NO_SCANNER');
     }
-  } else {
-    errEl.textContent = 'مكتبة المسح غير محملة، استخدم الإدخال اليدوي أدناه.';
+  } catch (err) {
+    errEl.textContent = 'تعذر فتح الكاميرا، يرجى السماح بإذن الكاميرا للمتصفح.';
     errEl.classList.remove('hidden');
   }
 }
 
 function closeQrScanner() {
+  if (nativeScanLoopId) {
+    cancelAnimationFrame(nativeScanLoopId);
+    nativeScanLoopId = null;
+  }
+  if (nativeMediaStream) {
+    try {
+      nativeMediaStream.getTracks().forEach(t => t.stop());
+    } catch (e) {}
+    nativeMediaStream = null;
+  }
   if (qrScannerInstance) {
     try {
       qrScannerInstance.stop().then(() => qrScannerInstance.clear()).catch(() => {});
     } catch (e) {}
     qrScannerInstance = null;
   }
+  const readerEl = document.getElementById('qrReader');
+  if (readerEl) readerEl.innerHTML = '';
   document.getElementById('qrModal').classList.add('hidden');
-}
-
-function submitManualQr() {
-  const val = document.getElementById('manualQrInput').value.trim();
-  if (!val) return;
-  handleScannedQr(val);
 }
 
 function handleScannedQr(scannedText) {
@@ -742,8 +796,10 @@ function handleScannedQr(scannedText) {
   }
   const zoneObj = data.zones.find(z => z.name === me.assignedZone);
   if (!zoneObj || code.toUpperCase() !== zoneObj.qrCode.toUpperCase()) {
+    qrHandledOnce = false;
     errEl.textContent = `رمز QR غير مطابق لموقعك المخصص (${me.assignedZone})!`;
     errEl.classList.remove('hidden');
+    if ('BarcodeDetector' in window && nativeMediaStream) nativeScanLoopId = requestAnimationFrame(async function retryTick(){ if (!nativeMediaStream || qrHandledOnce) return; try { const det = new window.BarcodeDetector({ formats: ['qr_code'] }); const v = document.querySelector('#qrReader video'); if (v && v.readyState >= 2) { const c = await det.detect(v); if (c && c.length && c[0].rawValue && !qrHandledOnce) { qrHandledOnce = true; handleScannedQr(c[0].rawValue); return; } } } catch(e){} nativeScanLoopId = requestAnimationFrame(retryTick); });
     return;
   }
 
@@ -1069,34 +1125,7 @@ const OFFLINE_QUEUE_KEY = 'airport_inspection_v2_offline_queue';
 let isSyncing = false;
 let realtimePollTimer = null;
 
-function updateNetStatusBadge() {
-  const online = navigator.onLine;
-  const q = getOfflineQueue();
-  let el = document.getElementById('netStatusBadge');
-  if (!el) {
-    const actions = document.querySelector('header .header-actions');
-    if (actions) {
-      el = document.createElement('span');
-      el.id = 'netStatusBadge';
-      el.style.cssText = 'padding:4px 10px;border-radius:4px;font-size:12px;font-weight:bold;border:1px solid rgba(255,255,255,0.4);';
-      actions.prepend(el);
-    }
-  }
-  if (!el) return;
-  if (!online) {
-    el.textContent = q.length ? `أوفلاين (${q.length} بانتظار المزامنة)` : 'أوفلاين (محلي)';
-    el.style.background = '#fef08a';
-    el.style.color = '#854d0e';
-  } else if (q.length > 0 || isSyncing) {
-    el.textContent = `جاري المزامنة (${q.length})...`;
-    el.style.background = '#dbeafe';
-    el.style.color = '#1e3a8a';
-  } else {
-    el.textContent = 'متصل • Supabase';
-    el.style.background = '#dcfce7';
-    el.style.color = '#166534';
-  }
-}
+function updateNetStatusBadge() {}
 
 function getOfflineQueue() {
   try {
