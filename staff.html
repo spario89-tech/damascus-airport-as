@@ -334,6 +334,21 @@ function todayStr() {
   }
 }
 
+function shiftDayStr(tsMs = Date.now()) {
+  const shiftedMs = Number(tsMs || Date.now()) - (8.5 * 3600 * 1000);
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Damascus',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date(shiftedMs));
+  } catch (e) {
+    const d = new Date(shiftedMs + 3 * 3600000);
+    return d.toISOString().slice(0, 10);
+  }
+}
+
 function getDefaultData() {
   return {
     masterPassword: '1234',
@@ -366,17 +381,19 @@ function normalizeData(rawObj) {
     const supCat = isSup
       ? (emp.supervisorCategory && data.categories.includes(emp.supervisorCategory) ? emp.supervisorCategory : cat)
       : '';
-    const hasValidAbsence = emp.absenceStatus && ABSENCE_TYPES.includes(emp.absenceStatus) && emp.absenceDate === t;
+    const sd = shiftDayStr();
+    const hasValidAbsence = emp.absenceStatus && ABSENCE_TYPES.includes(emp.absenceStatus) && (emp.absenceDate === t || emp.absenceDate === sd);
+    const hasValidZone = !!(emp.assignedZone && emp.assignedDate === sd);
     return Object.assign({}, emp, {
       category: cat,
       isSupervisor: isSup,
       supervisorCategory: supCat,
       absenceStatus: hasValidAbsence ? emp.absenceStatus : '',
       absenceDate: hasValidAbsence ? emp.absenceDate : '',
-      assignedZone: (emp.assignedZone && emp.assignedDate === t) ? emp.assignedZone : '',
-      assignedShift: (emp.assignedZone && emp.assignedDate === t) ? (emp.assignedShift || 'نوبة أولى') : '',
-      assignedDate: (emp.assignedZone && emp.assignedDate === t) ? emp.assignedDate : '',
-      zoneActiveStart: (emp.assignedZone && emp.assignedDate === t && typeof emp.zoneActiveStart === 'number' && Number.isFinite(emp.zoneActiveStart)) ? emp.zoneActiveStart : null
+      assignedZone: hasValidZone ? emp.assignedZone : '',
+      assignedShift: hasValidZone ? (emp.assignedShift || 'نوبة أولى') : '',
+      assignedDate: hasValidZone ? emp.assignedDate : '',
+      zoneActiveStart: (hasValidZone && typeof emp.zoneActiveStart === 'number' && Number.isFinite(emp.zoneActiveStart)) ? emp.zoneActiveStart : null
     });
   });
   if (!Array.isArray(data.zones) || data.zones.length === 0) {
@@ -744,7 +761,7 @@ function handleScannedQr(scannedText) {
         shift: me.assignedShift || '',
         startTime: me.zoneActiveStart,
         endTime: Date.now(),
-        date: todayStr()
+        date: shiftDayStr()
       });
       me.zoneActiveStart = null;
       saveData(data);
@@ -790,7 +807,7 @@ function assignEmployeeZone() {
 
   emp.assignedZone = zoneName;
   emp.assignedShift = shiftName;
-  emp.assignedDate = todayStr();
+  emp.assignedDate = shiftDayStr();
   emp.zoneActiveStart = null;
   saveData(data);
   renderAll();

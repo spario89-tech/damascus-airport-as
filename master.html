@@ -364,6 +364,21 @@ function todayStr() {
   }
 }
 
+function shiftDayStr(tsMs = Date.now()) {
+  const shiftedMs = Number(tsMs || Date.now()) - (8.5 * 3600 * 1000);
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Damascus',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date(shiftedMs));
+  } catch (e) {
+    const d = new Date(shiftedMs + 3 * 3600000);
+    return d.toISOString().slice(0, 10);
+  }
+}
+
 function getDefaultData() {
   return {
     masterPassword: '1234',
@@ -403,7 +418,9 @@ function normalizeData(rawObj) {
     const supCat = isSup
       ? (safeEmp.supervisorCategory && data.categories.includes(safeEmp.supervisorCategory) ? safeEmp.supervisorCategory : cat)
       : '';
-    const hasValidAbsence = safeEmp.absenceStatus && ABSENCE_TYPES.includes(safeEmp.absenceStatus) && safeEmp.absenceDate === t;
+    const sd = shiftDayStr();
+    const hasValidAbsence = safeEmp.absenceStatus && ABSENCE_TYPES.includes(safeEmp.absenceStatus) && (safeEmp.absenceDate === t || safeEmp.absenceDate === sd);
+    const hasValidZone = !!(safeEmp.assignedZone && safeEmp.assignedDate === sd);
     return Object.assign({}, safeEmp, {
       id: safeEmp.id || ('e_norm_' + i),
       name: String(safeEmp.name || '').trim() || ('موظف ' + (i + 1)),
@@ -417,10 +434,10 @@ function normalizeData(rawObj) {
       shiftStart: typeof safeEmp.shiftStart === 'number' && Number.isFinite(safeEmp.shiftStart) ? safeEmp.shiftStart : null,
       absenceStatus: hasValidAbsence ? safeEmp.absenceStatus : '',
       absenceDate: hasValidAbsence ? safeEmp.absenceDate : '',
-      assignedZone: (safeEmp.assignedZone && safeEmp.assignedDate === t) ? safeEmp.assignedZone : '',
-      assignedShift: (safeEmp.assignedZone && safeEmp.assignedDate === t) ? (safeEmp.assignedShift || 'نوبة أولى') : '',
-      assignedDate: (safeEmp.assignedZone && safeEmp.assignedDate === t) ? safeEmp.assignedDate : '',
-      zoneActiveStart: (safeEmp.assignedZone && safeEmp.assignedDate === t && typeof safeEmp.zoneActiveStart === 'number' && Number.isFinite(safeEmp.zoneActiveStart)) ? safeEmp.zoneActiveStart : null
+      assignedZone: hasValidZone ? safeEmp.assignedZone : '',
+      assignedShift: hasValidZone ? (safeEmp.assignedShift || 'نوبة أولى') : '',
+      assignedDate: hasValidZone ? safeEmp.assignedDate : '',
+      zoneActiveStart: (hasValidZone && typeof safeEmp.zoneActiveStart === 'number' && Number.isFinite(safeEmp.zoneActiveStart)) ? safeEmp.zoneActiveStart : null
     });
   });
   if (!Array.isArray(data.zones) || data.zones.length === 0) {
@@ -1048,7 +1065,7 @@ function renderReport() {
 
   getFilteredReportEmployees(data).forEach(emp => {
     const empLogs = data.logs.filter(l => l && l.empId === emp.id && l.date === dateVal);
-    const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && l.date === dateVal);
+    const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && (l.date === dateVal || l.date === shiftDayStr(new Date(dateVal + 'T12:00:00+03:00').getTime())));
     let totalMs = empLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     totalMs += empZoneLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     const gatesList = empLogs.map(l => `بوابة ${l.gate}`);
@@ -1093,7 +1110,7 @@ function exportReportExcel() {
   const rows = [['اسم الموظف', 'الرمز', 'الفئة', 'الصفة', 'حالة الدوام', 'الموقع / النوبة', 'عدد البوابات', 'تفاصيل البوابات', 'إجمالي الساعات']];
   getFilteredReportEmployees(data).forEach(emp => {
     const empLogs = data.logs.filter(l => l && l.empId === emp.id && l.date === dateVal);
-    const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && l.date === dateVal);
+    const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && (l.date === dateVal || l.date === shiftDayStr(new Date(dateVal + 'T12:00:00+03:00').getTime())));
     let totalMs = empLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     totalMs += empZoneLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     const gatesList = empLogs.map(l => `بوابة ${l.gate}`);
