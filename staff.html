@@ -671,28 +671,40 @@ let nativeScanLoopId = null;
 let qrHandledOnce = false;
 
 function openQrScanner(action) {
-  if (action === 'start') {
-    const data = loadData();
-    const me = data.employees.find(e => e.id === currentUserId);
-    if (me && me.currentGate) {
-      alert('يرجى إنهاء البوابة الحالية أولاً قبل المباشرة في الموقع الثابت');
+  try {
+    if (action === 'start') {
+      const data = loadData();
+      const me = data.employees.find(e => e.id === currentUserId);
+      if (me && me.currentGate) {
+        alert('يرجى إنهاء البوابة الحالية أولاً قبل المباشرة في الموقع الثابت');
+        return;
+      }
+    }
+    qrScanAction = action;
+    qrHandledOnce = false;
+    const titleEl = document.getElementById('qrModalTitle');
+    const errEl = document.getElementById('qrErrorMsg');
+    const readerEl = document.getElementById('qrReader');
+    const modalEl = document.getElementById('qrModal');
+    if (!modalEl) {
+      alert('تعذر العثور على نافذة المسح في الصفحة');
       return;
     }
+    if (titleEl) {
+      titleEl.textContent = action === 'start' ? 'مسح رمز QR للمباشرة' : 'مسح رمز QR للإنهاء';
+    }
+    if (errEl) {
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+    }
+    if (readerEl) readerEl.innerHTML = '';
+    modalEl.style.display = 'flex';
+    modalEl.style.zIndex = '99999';
+    modalEl.classList.remove('hidden');
+    startCameraScanner();
+  } catch (e) {
+    alert('خطأ عند فتح الكاميرا: ' + (e && e.message ? e.message : e));
   }
-  qrScanAction = action;
-  qrHandledOnce = false;
-  const titleEl = document.getElementById('qrModalTitle');
-  const errEl = document.getElementById('qrErrorMsg');
-  const readerEl = document.getElementById('qrReader');
-  const modalEl = document.getElementById('qrModal');
-  if (titleEl) titleEl.textContent = action === 'start' ? 'مسح رمز QR للمباشرة' : 'مسح رمز QR للإنهاء';
-  if (errEl) {
-    errEl.classList.add('hidden');
-    errEl.textContent = '';
-  }
-  if (readerEl) readerEl.innerHTML = '';
-  if (modalEl) modalEl.classList.remove('hidden');
-  startCameraScanner();
 }
 
 async function startCameraScanner() {
@@ -817,7 +829,10 @@ function closeQrScanner() {
   const readerEl = document.getElementById('qrReader');
   if (readerEl) readerEl.innerHTML = '';
   const modalEl = document.getElementById('qrModal');
-  if (modalEl) modalEl.classList.add('hidden');
+  if (modalEl) {
+    modalEl.classList.add('hidden');
+    modalEl.style.display = '';
+  }
 }
 
 function handleScannedQr(scannedText) {
