@@ -71,7 +71,7 @@ tr.row-away { background: var(--away-bg); color: var(--away-text); }
 .error-msg { color: #dc2626; font-weight: bold; margin-top: 8px; font-size: 13px; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
 .modal { background: #fff; border: 1px solid var(--border); padding: 20px; width: 95%; max-width: 440px; }
-.hidden { display: none !important; }
+.hidden { display: none; }
 tr.row-zone { background: #e0f2fe; color: #075985; }
 .zone-panel { background: #eff6ff; border: 2px solid #1e3a8a; padding: 16px; margin-bottom: 16px; }
 .zone-panel h3 { margin: 0 0 8px 0; color: #1e3a8a; font-size: 16px; }
@@ -694,13 +694,15 @@ function openQrScanner(action) {
       titleEl.textContent = action === 'start' ? 'مسح رمز QR للمباشرة' : 'مسح رمز QR للإنهاء';
     }
     if (errEl) {
-      errEl.classList.add('hidden');
+      errEl.classList.add('hidden'); errEl.style.display = 'none';
       errEl.textContent = '';
     }
     if (readerEl) readerEl.innerHTML = '';
-    modalEl.style.display = 'flex';
-    modalEl.style.zIndex = '99999';
     modalEl.classList.remove('hidden');
+    modalEl.style.setProperty('display', 'flex', 'important');
+    modalEl.style.setProperty('position', 'fixed', 'important');
+    modalEl.style.setProperty('inset', '0', 'important');
+    modalEl.style.setProperty('z-index', '2147483647', 'important');
     startCameraScanner();
   } catch (e) {
     alert('خطأ عند فتح الكاميرا: ' + (e && e.message ? e.message : e));
@@ -713,7 +715,7 @@ async function startCameraScanner() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     if (errEl) {
       errEl.textContent = 'تعذر فتح الكاميرا على هذا الرابط أو المتصفح.';
-      errEl.classList.remove('hidden');
+      errEl.classList.remove('hidden'); errEl.style.display = 'block';
     }
     return;
   }
@@ -804,7 +806,7 @@ async function startCameraScanner() {
     const errMsg = err && err.message ? err.message : '';
     if (errEl) {
       errEl.textContent = `تعذر فتح الكاميرا (${errName || 'Error'}${errMsg ? ': ' + errMsg : ''})`;
-      errEl.classList.remove('hidden');
+      errEl.classList.remove('hidden'); errEl.style.display = 'block';
     }
   }
 }
@@ -831,7 +833,7 @@ function closeQrScanner() {
   const modalEl = document.getElementById('qrModal');
   if (modalEl) {
     modalEl.classList.add('hidden');
-    modalEl.style.display = '';
+    modalEl.style.setProperty('display', 'none', 'important');
   }
 }
 
@@ -848,7 +850,7 @@ function handleScannedQr(scannedText) {
   if (!zoneObj || code.toUpperCase() !== zoneObj.qrCode.toUpperCase()) {
     qrHandledOnce = false;
     errEl.textContent = `رمز QR غير مطابق لموقعك المخصص (${me.assignedZone})!`;
-    errEl.classList.remove('hidden');
+    errEl.classList.remove('hidden'); errEl.style.display = 'block';
     if ('BarcodeDetector' in window && nativeMediaStream) nativeScanLoopId = requestAnimationFrame(async function retryTick(){ if (!nativeMediaStream || qrHandledOnce) return; try { const det = new window.BarcodeDetector({ formats: ['qr_code'] }); const v = document.querySelector('#qrReader video'); if (v && v.readyState >= 2) { const c = await det.detect(v); if (c && c.length && c[0].rawValue && !qrHandledOnce) { qrHandledOnce = true; handleScannedQr(c[0].rawValue); return; } } } catch(e){} nativeScanLoopId = requestAnimationFrame(retryTick); });
     return;
   }
