@@ -298,7 +298,7 @@ tr.row-zone { background: #e0f2fe; color: #075985; }
     <div id="qrReader"></div>
     <div id="qrErrorMsg" class="error-msg hidden"></div>
   </div>
-</div></div>
+</div>
 
 <script>
 const STORAGE_KEY = 'airport_inspection_v2_data';
@@ -681,13 +681,17 @@ function openQrScanner(action) {
   }
   qrScanAction = action;
   qrHandledOnce = false;
-  document.getElementById('qrModalTitle').textContent = action === 'start' ? 'مسح رمز QR للمباشرة' : 'مسح رمز QR للإنهاء';
+  const titleEl = document.getElementById('qrModalTitle');
   const errEl = document.getElementById('qrErrorMsg');
   const readerEl = document.getElementById('qrReader');
-  errEl.classList.add('hidden');
-  errEl.textContent = '';
+  const modalEl = document.getElementById('qrModal');
+  if (titleEl) titleEl.textContent = action === 'start' ? 'مسح رمز QR للمباشرة' : 'مسح رمز QR للإنهاء';
+  if (errEl) {
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+  }
   if (readerEl) readerEl.innerHTML = '';
-  document.getElementById('qrModal').classList.remove('hidden');
+  if (modalEl) modalEl.classList.remove('hidden');
   startCameraScanner();
 }
 
@@ -695,8 +699,10 @@ async function startCameraScanner() {
   const errEl = document.getElementById('qrErrorMsg');
   const readerEl = document.getElementById('qrReader');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    errEl.textContent = 'تعذر فتح الكاميرا على هذا الرابط أو المتصفح.';
-    errEl.classList.remove('hidden');
+    if (errEl) {
+      errEl.textContent = 'تعذر فتح الكاميرا على هذا الرابط أو المتصفح.';
+      errEl.classList.remove('hidden');
+    }
     return;
   }
 
@@ -758,8 +764,10 @@ async function startCameraScanner() {
       throw new Error('NO_SCANNER');
     }
   } catch (err) {
-    errEl.textContent = 'تعذر فتح الكاميرا، يرجى السماح بإذن الكاميرا للمتصفح.';
-    errEl.classList.remove('hidden');
+    if (errEl) {
+      errEl.textContent = 'تعذر فتح الكاميرا، يرجى السماح بإذن الكاميرا للمتصفح.';
+      errEl.classList.remove('hidden');
+    }
   }
 }
 
@@ -782,7 +790,8 @@ function closeQrScanner() {
   }
   const readerEl = document.getElementById('qrReader');
   if (readerEl) readerEl.innerHTML = '';
-  document.getElementById('qrModal').classList.add('hidden');
+  const modalEl = document.getElementById('qrModal');
+  if (modalEl) modalEl.classList.add('hidden');
 }
 
 function handleScannedQr(scannedText) {
