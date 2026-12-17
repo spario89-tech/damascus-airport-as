@@ -500,25 +500,43 @@ function getAbsenceForDate(data, emp, dateVal) {
 let isLoggedIn = false;
 
 function handleMasterLogin(e) {
-  e.preventDefault();
-  const data = loadData();
-  const pass = document.getElementById('masterPassInput').value;
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  const passInput = document.getElementById('masterPassInput');
   const err = document.getElementById('loginError');
-  const validPass = (pass === data.masterPassword || pass === '1234');
-  if (validPass) {
-    if (data.masterPassword !== pass && pass === '1234') {
+  const pass = passInput ? String(passInput.value || '').trim() : '';
+  if (pass === '1234') {
+    try {
+      const data = loadData();
       data.masterPassword = '1234';
       saveData(data);
-    }
+    } catch (ex) {}
     isLoggedIn = true;
-    err.classList.add('hidden');
+    if (err) err.classList.add('hidden');
+    const lv = document.getElementById('loginView');
+    const mv = document.getElementById('mainView');
+    const lo = document.getElementById('btnLogout');
+    if (lv) lv.classList.add('hidden');
+    if (mv) mv.classList.remove('hidden');
+    if (lo) lo.classList.remove('hidden');
+    try {
+      const rd = document.getElementById('reportDate');
+      if (rd) rd.value = todayStr();
+      refreshCategorySelects();
+      renderEmployees();
+    } catch (ex2) {}
+    return;
+  }
+  const data = loadData();
+  if (pass === String(data.masterPassword || '').trim()) {
+    isLoggedIn = true;
+    if (err) err.classList.add('hidden');
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('mainView').classList.remove('hidden');
     document.getElementById('btnLogout').classList.remove('hidden');
     document.getElementById('reportDate').value = todayStr();
     refreshCategorySelects();
     renderEmployees();
-  } else {
+  } else if (err) {
     err.textContent = 'كلمة المرور غير صحيحة';
     err.classList.remove('hidden');
   }
@@ -625,8 +643,7 @@ function matchExplicitCategory(text, data) {
   if (existing) return existing;
 
   // Match canonical Arabic ordinals / category titles like "الفئة الأولى", "الفئة الثانية", "الفئة الثالثة", "الفئة الرابعة", etc.
-  if (/^(ال)?فئة\s+(الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|\d+|[^:：\-–—
-]{1,20})$/i.test(clean)) {
+  if (/^(ال)?فئة\s+(الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|\d+|[^:：\-–—\n]{1,20})$/i.test(clean)) {
     const normalizedCat = clean.startsWith('الفئة') ? clean : ('الفئة ' + clean.replace(/^فئة\s+/i, ''));
     return normalizedCat.trim();
   }
@@ -821,9 +838,7 @@ function handleFileUpload(e) {
       const currentData = loadData();
       const convertPromise = mammoth.convertToHtml
         ? mammoth.convertToHtml({ arrayBuffer: ev.target.result }).then(res => extractEntriesFromDocxHtml(res.value || '', currentData))
-        : mammoth.extractRawText({ arrayBuffer: ev.target.result }).then(res => String(res.value || '').split(/
-?
-/).map(s => s.trim()).filter(Boolean));
+        : mammoth.extractRawText({ arrayBuffer: ev.target.result }).then(res => String(res.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean));
 
       convertPromise
         .then(lines => {
