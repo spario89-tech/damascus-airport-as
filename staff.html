@@ -192,6 +192,7 @@ tr.row-zone { background: #e0f2fe; color: #075985; }
     <h1>Damascus airport AS program</h1>
   </div>
   <div class="header-actions">
+    <button type="button" onclick="forceCloudRefresh()">تحديث المزامنة</button>
     <span id="userBadge" class="hidden" style="font-weight:bold; margin-left:10px;"></span>
     <button type="button" id="btnLogout" class="btn-danger hidden" onclick="logoutUser()">خروج</button>
   </div>
@@ -1416,7 +1417,7 @@ async function pullFromSupabase() {
       nextCode: (settingsRows && settingsRows[0] && Number(settingsRows[0].next_code)) || localData.nextCode,
       categories: (catRows && catRows.length) ? catRows.map(r => r.name) : localData.categories,
       zones: (zoneRows && zoneRows.length) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code })) : localData.zones,
-      employees: (empRows && empRows.length) ? empRows.map(mapEmpFromDb) : localData.employees,
+      employees: Array.isArray(empRows) ? empRows.map(mapEmpFromDb) : localData.employees,
       logs: (gateRows || []).map(r => ({
         id: r.id,
         empId: r.emp_id,
@@ -1509,7 +1510,10 @@ async function flushOfflineQueue() {
         }, 'resolution=merge-duplicates,return=minimal');
       }
     } catch (e) {
-      remaining.push(op);
+      const msg = String(e && e.message || '');
+      if (!/Supabase HTTP 4\d\d/.test(msg)) {
+        remaining.push(op);
+      }
     }
   }
   saveOfflineQueue(remaining);
@@ -1584,6 +1588,27 @@ function syncDataToCloud(prevData, nextData) {
   });
 
   flushOfflineQueue();
+}
+
+
+async function forceCloudRefresh() {
+  if (!navigator.onLine) {
+    alert('لا يوجد اتصال بالإنترنت حالياً');
+    return;
+  }
+  await flushOfflineQueue();
+  if (getOfflineQueue().length > 0) {
+    if (confirm('توجد عمليات قديمة عالقة في طابور الأوفلاين تمنع التحديث. هل تريد مسحها وسحب أحدث بيانات من السحابة؟')) {
+      saveOfflineQueue([]);
+    } else {
+      return;
+    }
+  }
+  const updated = await pullFromSupabase();
+  if (updated && typeof refreshUIOnRemoteUpdate === 'function') {
+    refreshUIOnRemoteUpdate();
+  }
+  alert('تم تحديث البيانات من السحابة بنجاح');
 }
 
 window.addEventListener('online', () => {
