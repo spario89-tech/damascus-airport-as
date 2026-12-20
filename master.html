@@ -918,6 +918,8 @@ function renderEmployees() {
       <td>${emp.isSupervisor ? escapeHtml(emp.username) : '-'}</td>
       <td><span class="badge" style="color:${statusColor}">${escapeHtml(statusText)}</span></td>
       <td class="no-print">
+        ${emp.currentGate ? `<button type="button" class="btn-danger" onclick="endEmployeeGateByMaster('${escapeAttr(emp.id)}')">إنهاء البوابة</button>` : ''}
+        ${(emp.zoneActiveStart && emp.assignedZone) ? `<button type="button" class="btn-danger" onclick="endEmployeeZoneByMaster('${escapeAttr(emp.id)}')">إنهاء الموقع</button>` : ''}
         <button type="button" onclick="openEditModal('${escapeAttr(emp.id)}')">تعديل / فئة / صلاحية</button>
         <button type="button" class="btn-danger" onclick="deleteEmployee('${escapeAttr(emp.id)}')">حذف</button>
       </td>
@@ -1023,6 +1025,49 @@ function saveEmployeeEdit() {
 
   saveData(data);
   closeModal();
+  renderEmployees();
+}
+
+
+function endEmployeeGateByMaster(empId) {
+  const data = loadData();
+  const emp = data.employees.find(e => e.id === empId);
+  if (!emp || !emp.currentGate) return;
+  if (!confirm(`إنهاء مهمة بوابة ${emp.currentGate} للموظف ${emp.name}؟`)) return;
+  data.logs.push({
+    id: 'l_' + Date.now(),
+    empId: emp.id,
+    gate: emp.currentGate,
+    startTime: emp.shiftStart,
+    endTime: Date.now(),
+    date: shiftDayStr(),
+    airline: emp.currentAirline || '',
+    destination: emp.currentDestination || ''
+  });
+  emp.currentGate = null;
+  emp.shiftStart = null;
+  emp.currentAirline = '';
+  emp.currentDestination = '';
+  saveData(data);
+  renderEmployees();
+}
+
+function endEmployeeZoneByMaster(empId) {
+  const data = loadData();
+  const emp = data.employees.find(e => e.id === empId);
+  if (!emp || !emp.zoneActiveStart) return;
+  if (!confirm(`إنهاء مهمة الموقع (${emp.assignedZone}) للموظف ${emp.name}؟`)) return;
+  data.zoneLogs.push({
+    id: 'zl_' + Date.now(),
+    empId: emp.id,
+    zone: emp.assignedZone,
+    shift: emp.assignedShift || '',
+    startTime: emp.zoneActiveStart,
+    endTime: Date.now(),
+    date: shiftDayStr()
+  });
+  emp.zoneActiveStart = null;
+  saveData(data);
   renderEmployees();
 }
 
@@ -1163,35 +1208,60 @@ function getFilteredReportEmployees(data) {
   return catFilter === 'ALL' ? data.employees : data.employees.filter(e => e.category === catFilter);
 }
 
+function formatClockTime(ts) {
+  if (!ts) return '-';
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Damascus',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).format(new Date(Number(ts)));
+  } catch (e) {
+    const d = new Date(Number(ts) + 3 * 3600000);
+    return d.toISOString().slice(11, 16);
+  }
+}
+
+function formatGateDetailText(gate, startTime, endTime, airline, destination, isActive) {
+  const openT = formatClockTime(startTime);
+  const closeT = isActive ? 'جاري' : formatClockTime(endTime);
+  const parts = [`بوابة ${gate} (فتح: ${openT} - إغلاق: ${closeT})`];
+  if (airline) parts.push(`الشركة: ${airline}`);
+  if (destination) parts.push(`الوجهة: ${destination}`);
+  return parts.join(' | ');
+}
+
 function renderReport() {
   const data = loadData();
-  const dateVal = document.getElementById('reportDate').value || todayStr();
+  const dateVal = document.getElementById('reportDate').value || shiftDayStr();
   const catFilter = document.getElementById('reportCategory').value || 'ALL';
   document.getElementById('reportDateTitle').textContent = `${dateVal} (${catFilter === 'ALL' ? 'كل الفئات' : catFilter})`;
   const tbody = document.getElementById('reportTableBody');
   tbody.innerHTML = '';
+  const isCurrentDay = (dateVal === todayStr() || dateVal === shiftDayStr());
 
   getFilteredReportEmployees(data).forEach(emp => {
     const empLogs = data.logs.filter(l => l && l.empId === emp.id && l.date === dateVal);
     const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && (l.date === dateVal || l.date === shiftDayStr(new Date(dateVal + 'T12:00:00+03:00').getTime())));
     let totalMs = empLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     totalMs += empZoneLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
-    const gatesList = empLogs.map(l => `بوابة ${l.gate}`);
-    const zoneList = empZoneLogs.map(l => `${l.zone} (${l.shift || ''})`);
-    if (dateVal === todayStr() && emp.currentGate && emp.shiftStart) {
+    const gatesDetails = empLogs.map(l => formatGateDetailText(l.gate, l.startTime, l.endTime, l.airline, l.destination, false));
+    const zoneList = empZoneLogs.map(l => `${l.zone} (${l.shift || ''}) [${formatClockTime(l.startTime)} - ${formatClockTime(l.endTime)}]`);
+    if (isCurrentDay && emp.currentGate && emp.shiftStart) {
       totalMs += Math.max(0, Date.now() - emp.shiftStart);
-      gatesList.push(`بوابة ${emp.currentGate} (جاري)`);
+      gatesDetails.push(formatGateDetailText(emp.currentGate, emp.shiftStart, null, emp.currentAirline, emp.currentDestination, true));
     }
-    if (dateVal === todayStr() && emp.assignedZone) {
+    if (isCurrentDay && emp.assignedZone) {
       if (emp.zoneActiveStart) {
         totalMs += Math.max(0, Date.now() - emp.zoneActiveStart);
-        zoneList.push(`${emp.assignedZone} (${emp.assignedShift}) - جاري`);
+        zoneList.push(`${emp.assignedZone} (${emp.assignedShift}) [${formatClockTime(emp.zoneActiveStart)} - جاري]`);
       } else if (zoneList.length === 0) {
         zoneList.push(`${emp.assignedZone} (${emp.assignedShift})`);
       }
     }
     const absStatus = getAbsenceForDate(data, emp, dateVal);
-    const dutyStatus = absStatus ? absStatus : ((gatesList.length > 0 || zoneList.length > 0) ? 'مناوب' : '-');
+    const dutyStatus = absStatus ? absStatus : ((gatesDetails.length > 0 || zoneList.length > 0) ? 'مناوب' : '-');
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${escapeHtml(emp.name)}</td>
@@ -1199,10 +1269,10 @@ function renderReport() {
       <td>${escapeHtml(emp.category)}</td>
       <td>${emp.isSupervisor ? 'رئيس فئة' : 'موظف'}</td>
       <td>${escapeHtml(dutyStatus)}</td>
-      <td>${escapeHtml(zoneList.length ? zoneList.join(' ، ') : '-')}</td>
-      <td>${gatesList.length}</td>
-      <td>${escapeHtml(gatesList.length ? gatesList.join(' ، ') : '-')}</td>
-      <td>${formatHoursDecimal(totalMs)} ساعة</td>
+      <td>${zoneList.length ? zoneList.map(z => escapeHtml(z)).join('<br>') : '-'}</td>
+      <td>${gatesDetails.length}</td>
+      <td style="line-height:1.6;">${gatesDetails.length ? gatesDetails.map(g => escapeHtml(g)).join('<br>') : '-'}</td>
+      <td><strong>${formatHoursDecimal(totalMs)} ساعة</strong></td>
     `;
     tbody.appendChild(tr);
   });
@@ -1214,44 +1284,63 @@ function exportReportExcel() {
     return;
   }
   const data = loadData();
-  const dateVal = document.getElementById('reportDate').value || todayStr();
+  const dateVal = document.getElementById('reportDate').value || shiftDayStr();
+  const isCurrentDay = (dateVal === todayStr() || dateVal === shiftDayStr());
   const rows = [['اسم الموظف', 'الرمز', 'الفئة', 'الصفة', 'حالة الدوام', 'الموقع / النوبة', 'عدد البوابات', 'تفاصيل البوابات', 'إجمالي الساعات']];
+  const gateDetailRows = [['اسم الموظف', 'الرمز', 'الفئة', 'رقم البوابة', 'وقت الفتح', 'وقت الإغلاق', 'المدة (ساعة)', 'شركة الطيران', 'الوجهة']];
+
   getFilteredReportEmployees(data).forEach(emp => {
     const empLogs = data.logs.filter(l => l && l.empId === emp.id && l.date === dateVal);
     const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && (l.date === dateVal || l.date === shiftDayStr(new Date(dateVal + 'T12:00:00+03:00').getTime())));
     let totalMs = empLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     totalMs += empZoneLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
-    const gatesList = empLogs.map(l => `بوابة ${l.gate}`);
-    const zoneList = empZoneLogs.map(l => `${l.zone} (${l.shift || ''})`);
-    if (dateVal === todayStr() && emp.currentGate && emp.shiftStart) {
-      totalMs += Math.max(0, Date.now() - emp.shiftStart);
-      gatesList.push(`بوابة ${emp.currentGate}`);
+    const gatesDetails = empLogs.map(l => {
+      const dur = Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0));
+      gateDetailRows.push([
+        emp.name, emp.code, emp.category, l.gate,
+        formatClockTime(l.startTime), formatClockTime(l.endTime),
+        Number(formatHoursDecimal(dur)), l.airline || '-', l.destination || '-'
+      ]);
+      return formatGateDetailText(l.gate, l.startTime, l.endTime, l.airline, l.destination, false);
+    });
+    const zoneList = empZoneLogs.map(l => `${l.zone} (${l.shift || ''}) [${formatClockTime(l.startTime)} - ${formatClockTime(l.endTime)}]`);
+    if (isCurrentDay && emp.currentGate && emp.shiftStart) {
+      const dur = Math.max(0, Date.now() - emp.shiftStart);
+      totalMs += dur;
+      gateDetailRows.push([
+        emp.name, emp.code, emp.category, emp.currentGate,
+        formatClockTime(emp.shiftStart), 'جاري',
+        Number(formatHoursDecimal(dur)), emp.currentAirline || '-', emp.currentDestination || '-'
+      ]);
+      gatesDetails.push(formatGateDetailText(emp.currentGate, emp.shiftStart, null, emp.currentAirline, emp.currentDestination, true));
     }
-    if (dateVal === todayStr() && emp.assignedZone) {
+    if (isCurrentDay && emp.assignedZone) {
       if (emp.zoneActiveStart) {
         totalMs += Math.max(0, Date.now() - emp.zoneActiveStart);
-        zoneList.push(`${emp.assignedZone} (${emp.assignedShift})`);
+        zoneList.push(`${emp.assignedZone} (${emp.assignedShift}) [${formatClockTime(emp.zoneActiveStart)} - جاري]`);
       } else if (zoneList.length === 0) {
         zoneList.push(`${emp.assignedZone} (${emp.assignedShift})`);
       }
     }
     const absStatus = getAbsenceForDate(data, emp, dateVal);
-    const dutyStatus = absStatus ? absStatus : ((gatesList.length > 0 || zoneList.length > 0) ? 'مناوب' : '-');
+    const dutyStatus = absStatus ? absStatus : ((gatesDetails.length > 0 || zoneList.length > 0) ? 'مناوب' : '-');
     rows.push([
       emp.name,
       emp.code,
       emp.category,
       emp.isSupervisor ? 'رئيس فئة' : 'موظف',
       dutyStatus,
-      zoneList.join(' - ') || '-',
-      gatesList.length,
-      gatesList.join(' - ') || '-',
+      zoneList.join(' ; ') || '-',
+      gatesDetails.length,
+      gatesDetails.join(' ; ') || '-',
       Number(formatHoursDecimal(totalMs))
     ]);
   });
   const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wsGates = XLSX.utils.aoa_to_sheet(gateDetailRows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'تقرير التفتيش');
+  XLSX.utils.book_append_sheet(wb, wsGates, 'تفاصيل البوابات');
   XLSX.writeFile(wb, `تقرير_التفتيش_${dateVal}.xlsx`);
 }
 
@@ -1338,6 +1427,8 @@ function mapEmpToDb(emp) {
     password: String(emp.password || ''),
     current_gate: emp.currentGate != null ? Number(emp.currentGate) : null,
     shift_start: emp.shiftStart != null ? Number(emp.shiftStart) : null,
+    current_airline: String(emp.currentAirline || ''),
+    current_destination: String(emp.currentDestination || ''),
     absence_status: String(emp.absenceStatus || ''),
     absence_date: String(emp.absenceDate || ''),
     assigned_zone: String(emp.assignedZone || ''),
@@ -1360,6 +1451,8 @@ function mapEmpFromDb(row) {
     password: row.password || '',
     currentGate: row.current_gate != null ? row.current_gate : null,
     shiftStart: row.shift_start != null ? Number(row.shift_start) : null,
+    currentAirline: row.current_airline || '',
+    currentDestination: row.current_destination || '',
     absenceStatus: row.absence_status || '',
     absenceDate: row.absence_date || '',
     assignedZone: row.assigned_zone || '',
@@ -1467,7 +1560,9 @@ async function pullFromSupabase() {
         gate: Number(r.gate),
         startTime: Number(r.start_time),
         endTime: Number(r.end_time),
-        date: r.log_date
+        date: r.log_date,
+        airline: r.airline || '',
+        destination: r.destination || ''
       })),
       zoneLogs: (zoneLogRows || []).map(r => ({
         id: r.id,
@@ -1508,7 +1603,16 @@ async function flushOfflineQueue() {
   for (const op of q) {
     try {
       if (op.type === 'upsert_employee') {
-        await sbRest('employees?on_conflict=id', 'POST', mapEmpToDb(op.emp), 'resolution=merge-duplicates,return=minimal');
+        const empPayload = mapEmpToDb(op.emp);
+        try {
+          await sbRest('employees?on_conflict=id', 'POST', empPayload, 'resolution=merge-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            delete empPayload.current_airline;
+            delete empPayload.current_destination;
+            await sbRest('employees?on_conflict=id', 'POST', empPayload, 'resolution=merge-duplicates,return=minimal');
+          } else { throw colErr; }
+        }
       } else if (op.type === 'delete_employee') {
         await sbRest(`employees?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_category') {
@@ -1518,14 +1622,25 @@ async function flushOfflineQueue() {
       } else if (op.type === 'delete_zone') {
         await sbRest(`zones?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'insert_gate_log') {
-        await sbRest('gate_logs?on_conflict=id', 'POST', {
+        const gatePayload = {
           id: op.log.id,
           emp_id: op.log.empId,
           gate: Number(op.log.gate),
           start_time: Number(op.log.startTime),
           end_time: Number(op.log.endTime),
-          log_date: op.log.date
-        }, 'resolution=ignore-duplicates,return=minimal');
+          log_date: op.log.date,
+          airline: String(op.log.airline || ''),
+          destination: String(op.log.destination || '')
+        };
+        try {
+          await sbRest('gate_logs?on_conflict=id', 'POST', gatePayload, 'resolution=ignore-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            delete gatePayload.airline;
+            delete gatePayload.destination;
+            await sbRest('gate_logs?on_conflict=id', 'POST', gatePayload, 'resolution=ignore-duplicates,return=minimal');
+          } else { throw colErr; }
+        }
       } else if (op.type === 'insert_zone_log') {
         await sbRest('zone_logs?on_conflict=id', 'POST', {
           id: op.log.id,

@@ -330,6 +330,7 @@ tr.row-zone { background: #e0f2fe; color: #075985; }
     <div id="activeShiftBox" class="active-panel hidden">
       <div>
         <div style="font-size:16px; font-weight:bold;">بوابة رقم: <span id="activeGateNum"></span></div>
+        <div id="activeFlightInfo" class="hidden" style="margin-top:4px; font-size:13px; font-weight:bold;"></div>
         <div style="margin-top:4px;">المدة المنقضية: <strong id="activeTimer">00:00:00</strong></div>
       </div>
       <button type="button" class="btn-danger" style="padding:12px 24px; font-size:15px;" onclick="endGateShift()">انتهاء</button>
@@ -345,6 +346,26 @@ tr.row-zone { background: #e0f2fe; color: #075985; }
 </div>
 
 
+
+<div id="gateDetailsModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="card-title">بيانات الرحلة — بوابة رقم <span id="modalGateNum"></span></div>
+    <form id="gateDetailsForm" onsubmit="confirmStartGateShift(event)">
+      <div class="form-group">
+        <label for="gateAirlineInput">شركة الطيران</label>
+        <input type="text" id="gateAirlineInput" placeholder="مثال: السورية / أجنحة الشام..." required />
+      </div>
+      <div class="form-group">
+        <label for="gateDestInput">الوجهة</label>
+        <input type="text" id="gateDestInput" placeholder="مثال: دبي / القاهرة / الرياض..." required />
+      </div>
+      <div class="row-inline" style="justify-content:flex-end; margin-top:14px;">
+        <button type="button" onclick="closeGateDetailsModal()">إلغاء</button>
+        <button type="submit" class="btn-primary">تأكيد واستلام البوابة</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script>
 const STORAGE_KEY = 'airport_inspection_v2_data';
@@ -662,6 +683,15 @@ function renderAll() {
     activeBox.classList.remove('hidden');
     document.getElementById('activeGateNum').textContent = me.currentGate;
     document.getElementById('activeTimer').textContent = formatDuration(Date.now() - me.shiftStart);
+    const flightEl = document.getElementById('activeFlightInfo');
+    if (flightEl) {
+      if (me.currentAirline || me.currentDestination) {
+        flightEl.textContent = `شركة الطيران: ${me.currentAirline || '-'} | الوجهة: ${me.currentDestination || '-'}`;
+        flightEl.classList.remove('hidden');
+      } else {
+        flightEl.classList.add('hidden');
+      }
+    }
   } else {
     activeBox.classList.add('hidden');
   }
@@ -685,12 +715,52 @@ function renderAll() {
   }
 }
 
+let pendingGateNum = null;
+
 function startGateShift(gateNum) {
   const data = loadData();
   const me = data.employees.find(e => e.id === currentUserId);
   if (!me || me.currentGate || me.absenceStatus || me.zoneActiveStart) return;
-  me.currentGate = gateNum;
+  pendingGateNum = gateNum;
+  const numEl = document.getElementById('modalGateNum');
+  const airEl = document.getElementById('gateAirlineInput');
+  const destEl = document.getElementById('gateDestInput');
+  const modal = document.getElementById('gateDetailsModal');
+  if (numEl) numEl.textContent = gateNum;
+  if (airEl) airEl.value = '';
+  if (destEl) destEl.value = '';
+  if (modal) {
+    modal.classList.remove('hidden');
+    if (airEl) setTimeout(() => airEl.focus(), 50);
+  }
+}
+
+function closeGateDetailsModal() {
+  pendingGateNum = null;
+  const modal = document.getElementById('gateDetailsModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function confirmStartGateShift(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (!pendingGateNum) return;
+  const airline = (document.getElementById('gateAirlineInput').value || '').trim();
+  const destination = (document.getElementById('gateDestInput').value || '').trim();
+  if (!airline || !destination) {
+    alert('يرجى إدخال شركة الطيران والوجهة');
+    return;
+  }
+  const data = loadData();
+  const me = data.employees.find(e => e.id === currentUserId);
+  if (!me || me.currentGate || me.absenceStatus || me.zoneActiveStart) {
+    closeGateDetailsModal();
+    return;
+  }
+  me.currentGate = pendingGateNum;
   me.shiftStart = Date.now();
+  me.currentAirline = airline;
+  me.currentDestination = destination;
+  closeGateDetailsModal();
   saveData(data);
   renderAll();
 }
@@ -705,10 +775,14 @@ function endGateShift() {
     gate: me.currentGate,
     startTime: me.shiftStart,
     endTime: Date.now(),
-    date: shiftDayStr()
+    date: shiftDayStr(),
+    airline: me.currentAirline || '',
+    destination: me.currentDestination || ''
   });
   me.currentGate = null;
   me.shiftStart = null;
+  me.currentAirline = '';
+  me.currentDestination = '';
   saveData(data);
   renderAll();
 }
@@ -976,6 +1050,49 @@ function assignEmployeeZone() {
   renderAll();
 }
 
+
+function endEmployeeGateBySupervisor(empId) {
+  const data = loadData();
+  const emp = data.employees.find(e => e.id === empId);
+  if (!emp || !emp.currentGate) return;
+  if (!confirm(`إنهاء مهمة بوابة ${emp.currentGate} للموظف ${emp.name}؟`)) return;
+  data.logs.push({
+    id: 'l_' + Date.now(),
+    empId: emp.id,
+    gate: emp.currentGate,
+    startTime: emp.shiftStart,
+    endTime: Date.now(),
+    date: shiftDayStr(),
+    airline: emp.currentAirline || '',
+    destination: emp.currentDestination || ''
+  });
+  emp.currentGate = null;
+  emp.shiftStart = null;
+  emp.currentAirline = '';
+  emp.currentDestination = '';
+  saveData(data);
+  renderAll();
+}
+
+function endEmployeeZoneBySupervisor(empId) {
+  const data = loadData();
+  const emp = data.employees.find(e => e.id === empId);
+  if (!emp || !emp.zoneActiveStart) return;
+  if (!confirm(`إنهاء مهمة الموقع (${emp.assignedZone}) للموظف ${emp.name}؟`)) return;
+  data.zoneLogs.push({
+    id: 'zl_' + Date.now(),
+    empId: emp.id,
+    zone: emp.assignedZone,
+    shift: emp.assignedShift || '',
+    startTime: emp.zoneActiveStart,
+    endTime: Date.now(),
+    date: shiftDayStr()
+  });
+  emp.zoneActiveStart = null;
+  saveData(data);
+  renderAll();
+}
+
 function clearEmployeeZone(empId) {
   const data = loadData();
   const emp = data.employees.find(e => e.id === empId);
@@ -1057,10 +1174,14 @@ function applyEmployeeAbsence() {
       gate: emp.currentGate,
       startTime: emp.shiftStart,
       endTime: Date.now(),
-      date: shiftDayStr()
+      date: shiftDayStr(),
+      airline: emp.currentAirline || '',
+      destination: emp.currentDestination || ''
     });
     emp.currentGate = null;
     emp.shiftStart = null;
+    emp.currentAirline = '';
+    emp.currentDestination = '';
   }
 
   const t = todayStr();
@@ -1184,9 +1305,21 @@ function renderSupervisorTable(dataObj, supCategory) {
               ? `<span class="live-timer" data-start="${emp.shiftStart}">${formatDuration(Date.now() - emp.shiftStart)}</span>`
               : `${formatHoursDecimal(stats.totalMs)} ساعة اليوم`));
 
-    const actionHtml = isAway
-      ? `<button type="button" onclick="clearEmployeeAbsence('${escapeAttr(emp.id)}')">إلغاء الحالة</button>`
-      : (isZone ? `<button type="button" onclick="clearEmployeeZone('${escapeAttr(emp.id)}')">إلغاء الموقع</button>` : '-');
+    const actionBtns = [];
+    if (isAway) {
+      actionBtns.push(`<button type="button" onclick="clearEmployeeAbsence('${escapeAttr(emp.id)}')">إلغاء الحالة</button>`);
+    } else {
+      if (emp.currentGate) {
+        actionBtns.push(`<button type="button" class="btn-danger" onclick="endEmployeeGateBySupervisor('${escapeAttr(emp.id)}')">إنهاء البوابة</button>`);
+      }
+      if (isInZone) {
+        actionBtns.push(`<button type="button" class="btn-danger" onclick="endEmployeeZoneBySupervisor('${escapeAttr(emp.id)}')">إنهاء الموقع</button>`);
+      }
+      if (isZone) {
+        actionBtns.push(`<button type="button" onclick="clearEmployeeZone('${escapeAttr(emp.id)}')">إلغاء الموقع</button>`);
+      }
+    }
+    const actionHtml = actionBtns.length ? `<div class="row-inline">${actionBtns.join('')}</div>` : '-';
 
     tr.innerHTML = `
       <td><strong>${escapeHtml(emp.name)}</strong></td>
@@ -1295,6 +1428,8 @@ function mapEmpToDb(emp) {
     password: String(emp.password || ''),
     current_gate: emp.currentGate != null ? Number(emp.currentGate) : null,
     shift_start: emp.shiftStart != null ? Number(emp.shiftStart) : null,
+    current_airline: String(emp.currentAirline || ''),
+    current_destination: String(emp.currentDestination || ''),
     absence_status: String(emp.absenceStatus || ''),
     absence_date: String(emp.absenceDate || ''),
     assigned_zone: String(emp.assignedZone || ''),
@@ -1317,6 +1452,8 @@ function mapEmpFromDb(row) {
     password: row.password || '',
     currentGate: row.current_gate != null ? row.current_gate : null,
     shiftStart: row.shift_start != null ? Number(row.shift_start) : null,
+    currentAirline: row.current_airline || '',
+    currentDestination: row.current_destination || '',
     absenceStatus: row.absence_status || '',
     absenceDate: row.absence_date || '',
     assignedZone: row.assigned_zone || '',
@@ -1424,7 +1561,9 @@ async function pullFromSupabase() {
         gate: Number(r.gate),
         startTime: Number(r.start_time),
         endTime: Number(r.end_time),
-        date: r.log_date
+        date: r.log_date,
+        airline: r.airline || '',
+        destination: r.destination || ''
       })),
       zoneLogs: (zoneLogRows || []).map(r => ({
         id: r.id,
@@ -1465,7 +1604,16 @@ async function flushOfflineQueue() {
   for (const op of q) {
     try {
       if (op.type === 'upsert_employee') {
-        await sbRest('employees?on_conflict=id', 'POST', mapEmpToDb(op.emp), 'resolution=merge-duplicates,return=minimal');
+        const empPayload = mapEmpToDb(op.emp);
+        try {
+          await sbRest('employees?on_conflict=id', 'POST', empPayload, 'resolution=merge-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            delete empPayload.current_airline;
+            delete empPayload.current_destination;
+            await sbRest('employees?on_conflict=id', 'POST', empPayload, 'resolution=merge-duplicates,return=minimal');
+          } else { throw colErr; }
+        }
       } else if (op.type === 'delete_employee') {
         await sbRest(`employees?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_category') {
@@ -1475,14 +1623,25 @@ async function flushOfflineQueue() {
       } else if (op.type === 'delete_zone') {
         await sbRest(`zones?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'insert_gate_log') {
-        await sbRest('gate_logs?on_conflict=id', 'POST', {
+        const gatePayload = {
           id: op.log.id,
           emp_id: op.log.empId,
           gate: Number(op.log.gate),
           start_time: Number(op.log.startTime),
           end_time: Number(op.log.endTime),
-          log_date: op.log.date
-        }, 'resolution=ignore-duplicates,return=minimal');
+          log_date: op.log.date,
+          airline: String(op.log.airline || ''),
+          destination: String(op.log.destination || '')
+        };
+        try {
+          await sbRest('gate_logs?on_conflict=id', 'POST', gatePayload, 'resolution=ignore-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            delete gatePayload.airline;
+            delete gatePayload.destination;
+            await sbRest('gate_logs?on_conflict=id', 'POST', gatePayload, 'resolution=ignore-duplicates,return=minimal');
+          } else { throw colErr; }
+        }
       } else if (op.type === 'insert_zone_log') {
         await sbRest('zone_logs?on_conflict=id', 'POST', {
           id: op.log.id,
