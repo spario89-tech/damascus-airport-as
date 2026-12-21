@@ -568,18 +568,22 @@ function refreshCategorySelects() {
   repCat.innerHTML = `<option value="ALL">كل الفئات</option>` + cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
   if (curRepCat === 'ALL' || cats.includes(curRepCat)) repCat.value = curRepCat || 'ALL';
 
-  const editEmpCat = document.getElementById('editEmpCategory');
-  const editSupCat = document.getElementById('editSupCategory');
-  const curEditEmpCat = editEmpCat ? editEmpCat.value : '';
-  const curEditSupCat = editSupCat ? editSupCat.value : '';
-  const opts = cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
-  if (editEmpCat) {
-    editEmpCat.innerHTML = opts;
-    if (cats.includes(curEditEmpCat)) editEmpCat.value = curEditEmpCat;
-  }
-  if (editSupCat) {
-    editSupCat.innerHTML = opts;
-    if (cats.includes(curEditSupCat)) editSupCat.value = curEditSupCat;
+  const editModal = document.getElementById('editModal');
+  const isEditModalOpen = editModal && !editModal.classList.contains('hidden');
+  if (!isEditModalOpen) {
+    const editEmpCat = document.getElementById('editEmpCategory');
+    const editSupCat = document.getElementById('editSupCategory');
+    const curEditEmpCat = editEmpCat ? editEmpCat.value : '';
+    const curEditSupCat = editSupCat ? editSupCat.value : '';
+    const opts = cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+    if (editEmpCat && editEmpCat.innerHTML !== opts) {
+      editEmpCat.innerHTML = opts;
+      if (cats.includes(curEditEmpCat)) editEmpCat.value = curEditEmpCat;
+    }
+    if (editSupCat && editSupCat.innerHTML !== opts) {
+      editSupCat.innerHTML = opts;
+      if (cats.includes(curEditSupCat)) editSupCat.value = curEditSupCat;
+    }
   }
 }
 
@@ -1364,6 +1368,8 @@ function changeMasterPass() {
 
 function refreshUIOnRemoteUpdate() {
   if (!isLoggedIn) return;
+  const editModal = document.getElementById('editModal');
+  if (editModal && !editModal.classList.contains('hidden')) return;
   refreshCategorySelects();
   if (activeTab === 'employees') renderEmployees();
   else if (activeTab === 'categories') renderCategories();
