@@ -1367,6 +1367,7 @@ const SUPABASE_URL = "https://bfelzfsvfdqyxhawprkm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_1tH6hsd4WEZf1LKkgA3WlA_tdotJgbI";
 const OFFLINE_QUEUE_KEY = 'airport_inspection_v2_offline_queue';
 let isSyncing = false;
+let activeSyncPromise = null;
 let isPulling = false;
 let realtimePollTimer = null;
 
@@ -1592,7 +1593,10 @@ async function pullFromSupabase() {
 }
 
 async function flushOfflineQueue() {
-  if (!navigator.onLine || isSyncing) return;
+  if (!navigator.onLine) return;
+  if (isSyncing && activeSyncPromise) {
+    return activeSyncPromise;
+  }
   const q = getOfflineQueue();
   if (!q.length) {
     updateNetStatusBadge();
@@ -1600,6 +1604,7 @@ async function flushOfflineQueue() {
   }
   isSyncing = true;
   updateNetStatusBadge();
+  activeSyncPromise = (async () => {
   const remaining = [];
   for (const op of q) {
     try {
@@ -1677,11 +1682,14 @@ async function flushOfflineQueue() {
   }
   saveOfflineQueue(remaining);
   isSyncing = false;
+  activeSyncPromise = null;
   updateNetStatusBadge();
   if (remaining.length === 0) {
     await pullFromSupabase();
     if (typeof refreshUIOnRemoteUpdate === 'function') refreshUIOnRemoteUpdate();
   }
+  })();
+  return activeSyncPromise;
 }
 
 function syncDataToCloud(prevData, nextData) {
