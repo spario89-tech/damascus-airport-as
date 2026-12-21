@@ -311,6 +311,7 @@ tr.row-zone { background: #e0f2fe; color: #075985; }
       </div>
       <div class="row-inline">
         <button type="button" id="btnStartZoneQr" class="btn-success" style="padding:10px 18px; font-size:14px;" onclick="openQrScanner('start')">مباشرة العمل (مسح QR)</button>
+        <button type="button" id="btnEndZoneDirect" class="btn-danger hidden" style="padding:10px 18px; font-size:14px;" onclick="endQuickZone()">إنهاء المهمة</button>
         <button type="button" id="btnEndZoneQr" class="btn-danger hidden" style="padding:10px 18px; font-size:14px;" onclick="openQrScanner('end')">إنهاء العمل (مسح QR)</button>
       </div>
 
@@ -337,8 +338,10 @@ tr.row-zone { background: #e0f2fe; color: #075985; }
     </div>
 
     <div id="gatesCard" class="card">
+      <div class="card-title">المناطق (مباشرة سريعة)</div>
+      <div class="gates-grid" id="quickZonesGrid" style="margin-bottom:18px;"></div>
       <div class="card-title">البوابات</div>
-      <div id="gatesLockedNote" class="zone-locked-note hidden">أنت مباشر حالياً داخل الموقع الثابت؛ أنهِ العمل في الموقع (عبر QR) أولاً لتتمكن من استلام بوابة.</div>
+      <div id="gatesLockedNote" class="zone-locked-note hidden">أنت مباشر حالياً داخل إحدى المناطق؛ أنهِ المهمة أولاً لتتمكن من استلام بوابة أو منطقة أخرى.</div>
       <div class="gates-grid" id="gatesGrid"></div>
     </div>
   </div>
@@ -370,6 +373,7 @@ tr.row-zone { background: #e0f2fe; color: #075985; }
 <script>
 const STORAGE_KEY = 'airport_inspection_v2_data';
 const GATES = [1, 2, 3, 4, 7, 8, 9, 10, 11];
+const QUICK_ZONES = ['منطقة العموم', 'منطقة الميزان', 'منطقة القاعات'];
 const DEFAULT_CATEGORIES = ['الفئة الأولى', 'الفئة الثانية', 'الفئة الثالثة'];
 const ABSENCE_TYPES = ['غياب', 'إجازة', 'مهمة'];
 const DEFAULT_ZONES = [
@@ -651,12 +655,15 @@ function renderAll() {
     document.getElementById('myZoneShift').textContent = me.assignedShift || '';
     const btnStartQr = document.getElementById('btnStartZoneQr');
     const btnEndQr = document.getElementById('btnEndZoneQr');
+    const btnEndDirect = document.getElementById('btnEndZoneDirect');
+    const isQuickZone = QUICK_ZONES.includes(me.assignedZone);
     if (isInZoneNow) {
-      document.getElementById('myZoneStatusText').textContent = 'الحالة: مباشر بالعمل حالياً في الموقع';
+      document.getElementById('myZoneStatusText').textContent = 'الحالة: مباشر بالعمل حالياً في المنطقة';
       document.getElementById('myZoneTimerRow').classList.remove('hidden');
       document.getElementById('myZoneTimer').textContent = formatDuration(Date.now() - me.zoneActiveStart);
       btnStartQr.classList.add('hidden');
-      btnEndQr.classList.remove('hidden');
+      if (btnEndDirect) btnEndDirect.classList.toggle('hidden', !isQuickZone);
+      btnEndQr.classList.toggle('hidden', isQuickZone);
     } else {
       document.getElementById('myZoneStatusText').textContent = me.currentGate
         ? 'الحالة: خارج الموقع (مشغول حالياً على بوابة — أنهِ البوابة قبل المباشرة في الموقع)'
@@ -664,6 +671,7 @@ function renderAll() {
       document.getElementById('myZoneTimerRow').classList.add('hidden');
       btnStartQr.classList.remove('hidden');
       btnStartQr.disabled = !!me.currentGate;
+      if (btnEndDirect) btnEndDirect.classList.add('hidden');
       btnEndQr.classList.add('hidden');
     }
   } else {
@@ -696,6 +704,25 @@ function renderAll() {
     activeBox.classList.add('hidden');
   }
 
+  const qzGrid = document.getElementById('quickZonesGrid');
+  if (qzGrid) {
+    qzGrid.innerHTML = '';
+    if (isInZoneNow) {
+      qzGrid.classList.add('hidden');
+    } else {
+      qzGrid.classList.remove('hidden');
+      QUICK_ZONES.forEach(zName => {
+        const zBtn = document.createElement('button');
+        zBtn.type = 'button';
+        zBtn.className = 'gate-btn';
+        zBtn.textContent = zName;
+        zBtn.disabled = !!(me.currentGate || me.absenceStatus || isInZoneNow);
+        zBtn.onclick = () => startQuickZone(zName);
+        qzGrid.appendChild(zBtn);
+      });
+    }
+  }
+
   grid.innerHTML = '';
   GATES.forEach(g => {
     const btn = document.createElement('button');
@@ -713,6 +740,41 @@ function renderAll() {
     renderSupervisorControls(data, supCat);
     renderSupervisorTable(data, supCat);
   }
+}
+
+
+function startQuickZone(zoneName) {
+  const data = loadData();
+  const me = data.employees.find(e => e.id === currentUserId);
+  if (!me || me.currentGate || me.absenceStatus || me.zoneActiveStart) return;
+  me.assignedZone = zoneName;
+  me.assignedShift = 'مباشر';
+  me.assignedDate = shiftDayStr();
+  me.zoneActiveStart = Date.now();
+  saveData(data);
+  renderAll();
+}
+
+function endQuickZone() {
+  const data = loadData();
+  const me = data.employees.find(e => e.id === currentUserId);
+  if (!me || !me.zoneActiveStart || !me.assignedZone) return;
+  data.zoneLogs.push({
+    id: 'zl_' + Date.now(),
+    empId: me.id,
+    zone: me.assignedZone,
+    shift: me.assignedShift || 'مباشر',
+    startTime: me.zoneActiveStart,
+    endTime: Date.now(),
+    date: shiftDayStr()
+  });
+  me.zoneActiveStart = null;
+  if (me.assignedShift === 'مباشر') {
+    me.assignedZone = '';
+    me.assignedShift = '';
+  }
+  saveData(data);
+  renderAll();
 }
 
 let pendingGateNum = null;
