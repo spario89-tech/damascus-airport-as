@@ -68,6 +68,7 @@
   </div>
   <div class="header-actions">
     <button type="button" onclick="forceCloudRefresh()">تحديث المزامنة</button>
+    <button type="button" onclick="runMaintenanceRestart()" title="تنظيف الكاش وإعادة تشغيل البرنامج">صيانة / ريستارت</button>
     <a href="staff.html" target="_blank"><button type="button">فتح برنامج الموظفين</button></a>
     <button type="button" id="btnLogout" class="btn-danger hidden" onclick="logoutMaster()">خروج</button>
   </div>
@@ -113,6 +114,9 @@
       <div class="card-title">
         <span>قائمة الموظفين (<span id="empCount">0</span>)</span>
         <div class="row-inline no-print">
+          <button type="button" id="btnBulkDelete" class="btn-danger hidden" onclick="bulkDeleteEmployees()">حذف المحددين (0)</button>
+          <button type="button" onclick="printEmployeeCodes()">طباعة رموز الدخول</button>
+          <button type="button" onclick="resetEmployeeNumbering()">تصفير الترقيم</button>
           <button type="button" class="btn-primary" onclick="openPermissionsForSelectedOrFirst()">تعديل الصلاحيات والفئة</button>
           <select id="filterCategory" onchange="renderEmployees()" style="max-width:180px;"></select>
           <input type="text" id="searchEmp" placeholder="بحث بالاسم أو الرمز..." oninput="renderEmployees()" style="max-width:200px;" />
@@ -122,6 +126,7 @@
         <table>
           <thead>
             <tr>
+              <th class="no-print" style="width:36px; text-align:center;"><input type="checkbox" id="selectAllEmps" onchange="toggleSelectAllEmps(this.checked)" title="تحديد الجميع" /></th>
               <th>الاسم</th>
               <th>الرمز</th>
               <th>الفئة</th>
@@ -856,26 +861,9 @@ function handleFileUpload(e) {
     reader.onload = function(ev) {
       try {
         const wb = XLSX.read(ev.target.result, { type: 'array' });
-        const firstSheetName = wb.SheetNames && wb.SheetNames[0];
-        if (!firstSheetName) return;
-        const sheet = wb.Sheets[firstSheetName];
-        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
         const existingData = loadData();
-        const lines = [];
-        rows.forEach(r => {
-          if (!Array.isArray(r) || !r.length) return;
-          const col0 = r[0] != null ? String(r[0]).trim() : '';
-          const col1 = r[1] != null ? String(r[1]).trim() : '';
-          if (col0 && col1) {
-            const matchedCat = matchExplicitCategory(col1, existingData);
-            if (matchedCat || /فئة/i.test(col1)) {
-              lines.push(`${matchedCat || col1}: ${col0}`);
-              return;
-            }
-          }
-          if (col0) lines.push(col0);
-        });
-        processImportedLines(lines, document.getElementById('newEmpCategory').value || existingData.categories[0]);
+        const fallbackCat = document.getElementById('newEmpCategory').value || existingData.categories[0];
+        importWorkbookSmart(wb, fallbackCat);
       } catch (err) {
         alert('حدث خطأ أثناء قراءة ملف Excel أو CSV');
       }
@@ -883,6 +871,320 @@ function handleFileUpload(e) {
     reader.readAsArrayBuffer(file);
   }
   e.target.value = '';
+}
+
+
+function isExcelNoiseOrHeader(text) {
+  const s = String(text || '').trim();
+  if (!s || s.length < 2) return true;
+  if (/^[\d\s.,\-/#]+$/.test(s)) return true;
+  const norm = s.replace(/[\s:：\-–—_]+/g, '').toLowerCase();
+  const headers = [
+    'الاسم', 'اسماالموظف', 'اسمالموظف', 'الاسمالكامل', 'الاسمالرباعي', 'الاسمالثلاثي',
+    'الموظف', 'الموظفين', 'الرمز', 'رمزدخول', 'رمزالدوام', 'رمزالخول', 'رمزموظف',
+    'الفئة', 'الفئات', 'القسم', 'الشعبة', 'الرقم', 'التسلسل', 'ت', 'م', 'العدد',
+    'الصفة', 'الوظيفة', 'الملاحظات', 'ملاحظات', 'التوقيع', 'الحالة', 'الموقع', 'النوبة',
+    'name', 'fullname', 'employee', 'code', 'id', 'category', 'no', 'num', 'notes'
+  ];
+  return headers.includes(norm);
+}
+
+function importWorkbookSmart(wb, fallbackCat) {
+  const data = loadData();
+  const ensureCat = (catName) => {
+    const clean = String(catName || '').trim();
+    if (!clean) return fallbackCat || data.categories[0];
+    const existing = data.categories.find(c => c.toLowerCase() === clean.toLowerCase());
+    if (existing) return existing;
+    data.categories.push(clean);
+    return clean;
+  };
+
+  const extracted = []; // { name, category }
+  const sheetNames = Array.isArray(wb.SheetNames) ? wb.SheetNames : [];
+
+  sheetNames.forEach(sheetName => {
+    const ws = wb.Sheets[sheetName];
+    if (!ws) return;
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    if (!rows || !rows.length) return;
+
+    const sheetCatMatch = matchExplicitCategory(sheetName, data);
+    const sheetDefaultCat = sheetCatMatch ? ensureCat(sheetCatMatch) : (fallbackCat || data.categories[0]);
+
+    // Strategy A: Check if a header row has 2+ side-by-side Category columns (e.g. Col A = الفئة الأولى, Col B = الفئة الثانية...)
+    let sideBySideHeaderIdx = -1;
+    let colCatMap = {};
+    for (let r = 0; r < Math.min(rows.length, 8); r++) {
+      const row = rows[r] || [];
+      const foundCols = {};
+      row.forEach((cell, cIdx) => {
+        const txt = String(cell || '').trim();
+        if (!txt) return;
+        const catM = matchExplicitCategory(txt, data);
+        if (catM) foundCols[cIdx] = ensureCat(catM);
+      });
+      if (Object.keys(foundCols).length >= 2) {
+        sideBySideHeaderIdx = r;
+        colCatMap = foundCols;
+        break;
+      }
+    }
+
+    if (sideBySideHeaderIdx !== -1) {
+      const colIndices = Object.keys(colCatMap).map(Number);
+      for (let r = sideBySideHeaderIdx + 1; r < rows.length; r++) {
+        const row = rows[r] || [];
+        colIndices.forEach(cIdx => {
+          const val = String(row[cIdx] || '').trim();
+          if (!val || isExcelNoiseOrHeader(val) || matchExplicitCategory(val, data)) return;
+          extracted.push({ name: val, category: colCatMap[cIdx] });
+        });
+      }
+      return;
+    }
+
+    // Strategy B: Standard tabular format with explicit "Name" and "Category" columns
+    let nameColIdx = -1;
+    let catColIdx = -1;
+    let tableHeaderRowIdx = -1;
+    for (let r = 0; r < Math.min(rows.length, 8); r++) {
+      const row = rows[r] || [];
+      let nCol = -1, cCol = -1;
+      row.forEach((cell, cIdx) => {
+        const norm = String(cell || '').trim().replace(/[\s:：\-–—_]+/g, '').toLowerCase();
+        if (['الاسم', 'اسمالموظف', 'الاسمالكامل', 'الاسمالثلاثي', 'الاسمالرباعي', 'name', 'fullname', 'employee'].includes(norm)) nCol = cIdx;
+        if (['الفئة', 'فئة', 'category', 'group'].includes(norm)) cCol = cIdx;
+      });
+      if (nCol !== -1 && cCol !== -1) {
+        nameColIdx = nCol;
+        catColIdx = cCol;
+        tableHeaderRowIdx = r;
+        break;
+      }
+    }
+
+    if (tableHeaderRowIdx !== -1) {
+      for (let r = tableHeaderRowIdx + 1; r < rows.length; r++) {
+        const row = rows[r] || [];
+        const nameVal = String(row[nameColIdx] || '').trim();
+        const catVal = String(row[catColIdx] || '').trim();
+        if (!nameVal || isExcelNoiseOrHeader(nameVal) || matchExplicitCategory(nameVal, data)) continue;
+        const matchedCat = catVal ? (matchExplicitCategory(catVal, data) || catVal) : sheetDefaultCat;
+        extracted.push({ name: nameVal, category: ensureCat(matchedCat) });
+      }
+      return;
+    }
+
+    // Strategy C: Stacked tables / sequential rows (one or more categories stacked vertically)
+    let activeCat = sheetDefaultCat;
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      const nonEmpty = row.map(c => String(c || '').trim()).filter(Boolean);
+      if (!nonEmpty.length) continue;
+
+      let rowCat = null;
+      const candidateNames = [];
+      nonEmpty.forEach(cell => {
+        const catM = matchExplicitCategory(cell, data);
+        if (catM) {
+          rowCat = ensureCat(catM);
+        } else if (!isExcelNoiseOrHeader(cell)) {
+          candidateNames.push(cell);
+        }
+      });
+
+      if (rowCat && candidateNames.length === 0) {
+        activeCat = rowCat;
+        continue;
+      }
+      if (candidateNames.length > 0) {
+        const targetCat = rowCat || activeCat;
+        candidateNames.forEach(nm => {
+          extracted.push({ name: nm, category: targetCat });
+        });
+      }
+    }
+  });
+
+  if (!extracted.length) {
+    alert('لم يتم العثور على أسماء موظفين صالحة في الملف.');
+    return;
+  }
+
+  let added = 0;
+  let skipped = 0;
+  const catCounts = {};
+  extracted.forEach(item => {
+    const cleanName = item.name.trim();
+    if (!cleanName) return;
+    if (data.employees.some(e => e.name.trim().toLowerCase() === cleanName.toLowerCase())) {
+      skipped++;
+      return;
+    }
+    const cat = ensureCat(item.category);
+    const code = generateUniqueCode(data);
+    data.employees.push({
+      id: 'emp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      name: cleanName,
+      code: String(code),
+      category: cat,
+      isSupervisor: false,
+      supervisorCategory: '',
+      username: '',
+      password: '',
+      currentGate: null,
+      shiftStart: null,
+      currentAirline: '',
+      currentDestination: '',
+      absenceStatus: '',
+      absenceDate: '',
+      assignedZone: '',
+      assignedShift: '',
+      assignedDate: '',
+      zoneActiveStart: null
+    });
+    added++;
+    catCounts[cat] = (catCounts[cat] || 0) + 1;
+  });
+
+  saveData(data);
+  refreshCategorySelects();
+  renderCategories();
+  renderEmployees();
+
+  const breakdown = Object.entries(catCounts).map(([k, v]) => `${k}: ${v}`).join(' | ');
+  alert(`تم استيراد ${added} موظف بنجاح${skipped ? ` (تخطي ${skipped} مكرر)` : ''}${breakdown ? '\n' + breakdown : ''}`);
+}
+
+function toggleSelectAllEmps(checked) {
+  document.querySelectorAll('.emp-select-cb').forEach(cb => { cb.checked = !!checked; });
+  updateBulkDeleteBtn();
+}
+
+function updateBulkDeleteBtn() {
+  const checked = document.querySelectorAll('.emp-select-cb:checked');
+  const btn = document.getElementById('btnBulkDelete');
+  if (!btn) return;
+  if (checked.length > 0) {
+    btn.textContent = `حذف المحددين (${checked.length})`;
+    btn.classList.remove('hidden');
+  } else {
+    btn.classList.add('hidden');
+  }
+}
+
+async function bulkDeleteEmployees() {
+  const checked = Array.from(document.querySelectorAll('.emp-select-cb:checked'));
+  if (!checked.length) return;
+  if (!confirm(`هل تريد حذف ${checked.length} موظف نهائياً؟`)) return;
+  const idsToDelete = new Set(checked.map(cb => cb.value));
+  const data = loadData();
+  data.employees = data.employees.filter(e => !idsToDelete.has(e.id));
+  saveData(data);
+  renderEmployees();
+  if (typeof flushOfflineQueue === 'function') {
+    await flushOfflineQueue();
+  }
+}
+
+function resetEmployeeNumbering() {
+  const data = loadData();
+  if (data.employees.length === 0) {
+    data.nextCode = 101;
+    saveData(data);
+    alert('تم تصفير الترقيم بنجاح. سيبدأ الترقيم القادم من 101.');
+    return;
+  }
+  if (confirm('تصفير الترقيم وإعادة ترقيم جميع الموظفين الحاليين ابتداءً من 101؟\n(اضغط إلغاء لتصفير العداد للموظفين الجدد فقط)')) {
+    let code = 101;
+    data.employees.forEach(emp => {
+      emp.code = String(code++);
+    });
+    data.nextCode = code;
+    saveData(data);
+    renderEmployees();
+    alert(`تمت إعادة ترقيم ${data.employees.length} موظف ابتداءً من 101 حتى ${code - 1}.`);
+  } else if (confirm('هل تريد تصفير عداد الترقيم للموظفين الجدد فقط ليبدأ من 101؟')) {
+    data.nextCode = 101;
+    saveData(data);
+    alert('تم تصفير العداد إلى 101.');
+  }
+}
+
+function printEmployeeCodes() {
+  const data = loadData();
+  const catFilter = document.getElementById('filterCategory').value || 'ALL';
+  const list = data.employees.filter(e => catFilter === 'ALL' || e.category === catFilter);
+  if (!list.length) {
+    alert('لا يوجد موظفون للطباعة.');
+    return;
+  }
+  const titleCat = catFilter === 'ALL' ? 'جميع الفئات' : catFilter;
+  const rowsHtml = list.map((e, i) => `
+    <tr>
+      <td style="text-align:center;">${i + 1}</td>
+      <td>${escapeHtml(e.name)}</td>
+      <td style="text-align:center; font-weight:bold; font-size:15px; letter-spacing:1px;">${escapeHtml(e.code)}</td>
+    </tr>
+  `).join('');
+
+  const win = window.open('', '_blank');
+  if (!win) {
+    alert('يرجى السماح بالنوافذ المنبثقة للطباعة.');
+    return;
+  }
+  win.document.write(`<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>رموز دخول الموظفين — ${escapeHtml(titleCat)}</title>
+<style>
+  body { font-family: Tahoma, Arial, sans-serif; margin: 20px; color: #0f172a; }
+  h2 { text-align: center; margin-bottom: 6px; }
+  p { text-align: center; color: #475569; margin-top: 0; margin-bottom: 18px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right; }
+  th { background: #f1f5f9; }
+  @media print { button { display: none; } }
+</style>
+</head>
+<body>
+  <h2>رموز دخول الموظفين — مطار دمشق الدولي</h2>
+  <p>النطاق: ${escapeHtml(titleCat)} | العدد: ${list.length}</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:50px; text-align:center;">#</th>
+        <th>اسم الموظف</th>
+        <th style="width:140px; text-align:center;">رمز الدخول</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <script>window.onload = function() { window.print(); };<\/script>
+</body>
+</html>`);
+  win.document.close();
+}
+
+async function runMaintenanceRestart() {
+  if (!confirm('سيتم تنظيف الكاش المؤقت وإعادة تشغيل البرنامج وسحب أحدث نسخة وبيانات من السحابة دون حذف بياناتك. هل تريد المتابعة؟')) return;
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    if (navigator.onLine) {
+      await flushOfflineQueue();
+      await pullFromSupabase();
+    }
+  } catch (e) {}
+  window.location.reload(true);
 }
 
 function renderEmployees() {
@@ -900,8 +1202,11 @@ function renderEmployees() {
 
   const tbody = document.getElementById('empTableBody');
   tbody.innerHTML = '';
+  const selAll = document.getElementById('selectAllEmps');
+  if (selAll) selAll.checked = false;
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#64748b; padding:16px;">لا توجد بيانات للعرض</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#64748b; padding:16px;">لا توجد بيانات للعرض</td></tr>';
+    updateBulkDeleteBtn();
     return;
   }
   list.forEach(emp => {
@@ -922,6 +1227,7 @@ function renderEmployees() {
       statusColor = '#991b1b';
     }
     tr.innerHTML = `
+      <td class="no-print" style="text-align:center;"><input type="checkbox" class="emp-select-cb" value="${escapeAttr(emp.id)}" onchange="updateBulkDeleteBtn()" /></td>
       <td><strong>${escapeHtml(emp.name)}</strong></td>
       <td>${escapeHtml(emp.code)}</td>
       <td>${escapeHtml(emp.category)}</td>
@@ -938,6 +1244,7 @@ function renderEmployees() {
     `;
     tbody.appendChild(tr);
   });
+  updateBulkDeleteBtn();
 }
 
 function openPermissionsForSelectedOrFirst() {

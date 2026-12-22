@@ -372,6 +372,7 @@ tr.row-zone { background: #e0f2fe; color: #075985; }
 
 <script>
 const STORAGE_KEY = 'airport_inspection_v2_data';
+const STAFF_EMP_SESSION_KEY = 'airport_as_saved_emp_id';
 const GATES = [1, 2, 3, 4, 7, 8, 9, 10, 11];
 const QUICK_ZONES = ['منطقة العموم', 'منطقة الميزان', 'منطقة القاعات'];
 const DEFAULT_CATEGORIES = ['الفئة الأولى', 'الفئة الثانية', 'الفئة الثالثة'];
@@ -573,14 +574,27 @@ function loginSupervisor(e) {
 }
 
 function startSession(userId, role) {
-  currentUserId = userId;
-  currentRole = role;
   const data = loadData();
   const emp = data.employees.find(e => e.id === userId);
+  if (!emp) {
+    if (role === 'emp') {
+      try { localStorage.removeItem(STAFF_EMP_SESSION_KEY); } catch (e) {}
+    }
+    return;
+  }
+  currentUserId = userId;
+  currentRole = role;
+  if (role === 'emp') {
+    try { localStorage.setItem(STAFF_EMP_SESSION_KEY, userId); } catch (e) {}
+  }
 
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('appView').classList.remove('hidden');
-  document.getElementById('btnLogout').classList.remove('hidden');
+  if (role === 'sup') {
+    document.getElementById('btnLogout').classList.remove('hidden');
+  } else {
+    document.getElementById('btnLogout').classList.add('hidden');
+  }
 
   const badge = document.getElementById('userBadge');
   const supCat = emp.supervisorCategory || emp.category;
@@ -1854,13 +1868,27 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   });
 }
 
+function tryAutoRestoreEmployeeSession() {
+  if (currentUserId) return;
+  try {
+    const savedEmpId = localStorage.getItem(STAFF_EMP_SESSION_KEY);
+    if (!savedEmpId) return;
+    const data = loadData();
+    if (data.employees.some(e => e.id === savedEmpId)) {
+      startSession(savedEmpId, 'emp');
+    }
+  } catch (e) {}
+}
+
 window.addEventListener('DOMContentLoaded', async () => {
   updateNetStatusBadge();
+  tryAutoRestoreEmployeeSession();
   await flushOfflineQueue();
   const pulled = await pullFromSupabase();
   if (pulled && typeof refreshUIOnRemoteUpdate === 'function') {
     refreshUIOnRemoteUpdate();
   }
+  tryAutoRestoreEmployeeSession();
   realtimePollTimer = setInterval(async () => {
     if (navigator.onLine && getOfflineQueue().length === 0) {
       const updated = await pullFromSupabase();
