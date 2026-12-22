@@ -1565,10 +1565,22 @@ async function pushFullSnapshotToSupabase(data) {
     }
 
     if (Array.isArray(data.employees) && data.employees.length) {
-      await sbRest('employees?on_conflict=id', 'POST',
-        data.employees.map(mapEmpToDb),
-        'resolution=merge-duplicates,return=minimal'
-      );
+      for (let i = 0; i < data.employees.length; i += 50) {
+        const batch = data.employees.slice(i, i + 50).map(mapEmpToDb);
+        try {
+          await sbRest('employees?on_conflict=id', 'POST', batch, 'resolution=merge-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            const fb = batch.map(p => {
+              const c = Object.assign({}, p);
+              delete c.current_airline;
+              delete c.current_destination;
+              return c;
+            });
+            await sbRest('employees?on_conflict=id', 'POST', fb, 'resolution=merge-duplicates,return=minimal');
+          } else { throw colErr; }
+        }
+      }
     }
 
     if (Array.isArray(data.logs) && data.logs.length) {
@@ -1682,20 +1694,40 @@ async function flushOfflineQueue() {
   updateNetStatusBadge();
   activeSyncPromise = (async () => {
   const remaining = [];
-  for (const op of q) {
+  const empUpsertOps = q.filter(op => op && op.type === 'upsert_employee' && op.emp);
+  const otherOps = q.filter(op => !op || op.type !== 'upsert_employee');
+
+  // Batch upload employees in chunks of 50 instead of 1-by-1
+  for (let i = 0; i < empUpsertOps.length; i += 50) {
+    const chunkOps = empUpsertOps.slice(i, i + 50);
+    const payloads = chunkOps.map(op => mapEmpToDb(op.emp));
     try {
-      if (op.type === 'upsert_employee') {
-        const empPayload = mapEmpToDb(op.emp);
+      await sbRest('employees?on_conflict=id', 'POST', payloads, 'resolution=merge-duplicates,return=minimal');
+    } catch (colErr) {
+      const errMsg = String(colErr && colErr.message || '');
+      if (/400/.test(errMsg)) {
+        const fallbackPayloads = payloads.map(p => {
+          const copy = Object.assign({}, p);
+          delete copy.current_airline;
+          delete copy.current_destination;
+          return copy;
+        });
         try {
-          await sbRest('employees?on_conflict=id', 'POST', empPayload, 'resolution=merge-duplicates,return=minimal');
-        } catch (colErr) {
-          if (/400/.test(String(colErr && colErr.message || ''))) {
-            delete empPayload.current_airline;
-            delete empPayload.current_destination;
-            await sbRest('employees?on_conflict=id', 'POST', empPayload, 'resolution=merge-duplicates,return=minimal');
-          } else { throw colErr; }
+          await sbRest('employees?on_conflict=id', 'POST', fallbackPayloads, 'resolution=merge-duplicates,return=minimal');
+        } catch (e2) {
+          if (!/Supabase HTTP 4(?!29)\d\d/.test(String(e2 && e2.message || ''))) {
+            remaining.push(...chunkOps);
+          }
         }
-      } else if (op.type === 'delete_employee') {
+      } else if (!/Supabase HTTP 4(?!29)\d\d/.test(errMsg)) {
+        remaining.push(...chunkOps);
+      }
+    }
+  }
+
+  for (const op of otherOps) {
+    try {
+      if (op.type === 'delete_employee') {
         await sbRest(`employees?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_category') {
         await sbRest('categories?on_conflict=name', 'POST', { name: op.name }, 'resolution=ignore-duplicates,return=minimal');
@@ -1751,7 +1783,7 @@ async function flushOfflineQueue() {
       }
     } catch (e) {
       const msg = String(e && e.message || '');
-      if (!/Supabase HTTP 4\d\d/.test(msg)) {
+      if (!/Supabase HTTP 4(?!29)\d\d/.test(msg)) {
         remaining.push(op);
       }
     }
