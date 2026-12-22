@@ -1063,7 +1063,12 @@ function toggleSelectAllEmps(checked) {
 }
 
 function updateBulkDeleteBtn() {
+  const allCbs = document.querySelectorAll('.emp-select-cb');
   const checked = document.querySelectorAll('.emp-select-cb:checked');
+  const selAll = document.getElementById('selectAllEmps');
+  if (selAll) {
+    selAll.checked = allCbs.length > 0 && checked.length === allCbs.length;
+  }
   const btn = document.getElementById('btnBulkDelete');
   if (!btn) return;
   if (checked.length > 0) {
@@ -1200,6 +1205,9 @@ function renderEmployees() {
 
   document.getElementById('empCount').textContent = list.length;
 
+  const prevSelectedIds = new Set(
+    Array.from(document.querySelectorAll('.emp-select-cb:checked')).map(cb => cb.value)
+  );
   const tbody = document.getElementById('empTableBody');
   tbody.innerHTML = '';
   const selAll = document.getElementById('selectAllEmps');
@@ -1227,7 +1235,7 @@ function renderEmployees() {
       statusColor = '#991b1b';
     }
     tr.innerHTML = `
-      <td class="no-print" style="text-align:center;"><input type="checkbox" class="emp-select-cb" value="${escapeAttr(emp.id)}" onchange="updateBulkDeleteBtn()" /></td>
+      <td class="no-print" style="text-align:center;"><input type="checkbox" class="emp-select-cb" value="${escapeAttr(emp.id)}" ${prevSelectedIds.has(emp.id) ? 'checked' : ''} onchange="updateBulkDeleteBtn()" /></td>
       <td><strong>${escapeHtml(emp.name)}</strong></td>
       <td>${escapeHtml(emp.code)}</td>
       <td>${escapeHtml(emp.category)}</td>
