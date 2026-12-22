@@ -189,6 +189,7 @@
         <input type="date" id="reportDate" onchange="renderReport()" style="max-width:170px;" />
         <select id="reportCategory" onchange="renderReport()" style="max-width:180px;"></select>
         <button type="button" class="btn-primary" onclick="window.print()">طباعة التقرير</button>
+        <button type="button" onclick="printCategoryWorkflowReport()">تقرير سير العمل (للفئة)</button>
         <button type="button" class="btn-success" onclick="exportReportExcel()">تصدير Excel</button>
       </div>
     </div>
@@ -205,10 +206,9 @@
             <th>الفئة</th>
             <th>الصفة</th>
             <th>حالة الدوام</th>
-            <th>الموقع / النوبة</th>
-            <th>البوابات المنجزة</th>
             <th>تفاصيل البوابات</th>
-            <th>إجمالي الساعات</th>
+            <th>تفاصيل المناطق</th>
+            <th>إجمالي ساعات الموظف</th>
           </tr>
         </thead>
         <tbody id="reportTableBody"></tbody>
@@ -1573,10 +1573,16 @@ function formatClockTime(ts) {
 function formatGateDetailText(gate, startTime, endTime, airline, destination, isActive) {
   const openT = formatClockTime(startTime);
   const closeT = isActive ? 'جاري' : formatClockTime(endTime);
-  const parts = [`بوابة ${gate} (فتح: ${openT} - إغلاق: ${closeT})`];
-  if (airline) parts.push(`الشركة: ${airline}`);
-  if (destination) parts.push(`الوجهة: ${destination}`);
-  return parts.join(' | ');
+  const airTxt = airline ? `الشركة: ${airline}` : 'الشركة: -';
+  const destTxt = destination ? `متوجهة إلى: ${destination}` : 'متوجهة إلى: -';
+  return `بوابة ${gate} | ${airTxt} | ${destTxt} | من الساعة ${openT} إلى الساعة ${closeT}`;
+}
+
+function formatZoneDetailText(zone, shift, startTime, endTime, isActive) {
+  const openT = formatClockTime(startTime);
+  const closeT = isActive ? 'جاري' : formatClockTime(endTime);
+  const shiftTxt = (shift && shift !== 'مباشر') ? ` (${shift})` : '';
+  return `${zone}${shiftTxt} | من الساعة ${openT} إلى الساعة ${closeT}`;
 }
 
 function renderReport() {
@@ -1594,7 +1600,7 @@ function renderReport() {
     let totalMs = empLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     totalMs += empZoneLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     const gatesDetails = empLogs.map(l => formatGateDetailText(l.gate, l.startTime, l.endTime, l.airline, l.destination, false));
-    const zoneList = empZoneLogs.map(l => `${l.zone} (${l.shift || ''}) [${formatClockTime(l.startTime)} - ${formatClockTime(l.endTime)}]`);
+    const zoneList = empZoneLogs.map(l => formatZoneDetailText(l.zone, l.shift, l.startTime, l.endTime, false));
     if (isCurrentDay && emp.currentGate && emp.shiftStart) {
       totalMs += Math.max(0, Date.now() - emp.shiftStart);
       gatesDetails.push(formatGateDetailText(emp.currentGate, emp.shiftStart, null, emp.currentAirline, emp.currentDestination, true));
@@ -1602,24 +1608,23 @@ function renderReport() {
     if (isCurrentDay && emp.assignedZone) {
       if (emp.zoneActiveStart) {
         totalMs += Math.max(0, Date.now() - emp.zoneActiveStart);
-        zoneList.push(`${emp.assignedZone} (${emp.assignedShift}) [${formatClockTime(emp.zoneActiveStart)} - جاري]`);
+        zoneList.push(formatZoneDetailText(emp.assignedZone, emp.assignedShift, emp.zoneActiveStart, null, true));
       } else if (zoneList.length === 0) {
-        zoneList.push(`${emp.assignedZone} (${emp.assignedShift})`);
+        zoneList.push(`${emp.assignedZone}${emp.assignedShift && emp.assignedShift !== 'مباشر' ? ' (' + emp.assignedShift + ')' : ''}`);
       }
     }
     const absStatus = getAbsenceForDate(data, emp, dateVal);
     const dutyStatus = absStatus ? absStatus : ((gatesDetails.length > 0 || zoneList.length > 0) ? 'مناوب' : '-');
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td>${escapeHtml(emp.name)}</td>
+      <td><strong>${escapeHtml(emp.name)}</strong></td>
       <td>${escapeHtml(emp.code)}</td>
       <td>${escapeHtml(emp.category)}</td>
       <td>${emp.isSupervisor ? 'رئيس فئة' : 'موظف'}</td>
       <td>${escapeHtml(dutyStatus)}</td>
-      <td>${zoneList.length ? zoneList.map(z => escapeHtml(z)).join('<br>') : '-'}</td>
-      <td>${gatesDetails.length}</td>
-      <td style="line-height:1.6;">${gatesDetails.length ? gatesDetails.map(g => escapeHtml(g)).join('<br>') : '-'}</td>
-      <td><strong>${formatHoursDecimal(totalMs)} ساعة</strong></td>
+      <td style="line-height:1.7;">${gatesDetails.length ? gatesDetails.map(g => escapeHtml(g)).join('<br>') : '-'}</td>
+      <td style="line-height:1.7;">${zoneList.length ? zoneList.map(z => escapeHtml(z)).join('<br>') : '-'}</td>
+      <td style="white-space:nowrap;"><strong>${formatHoursDecimal(totalMs)} ساعة</strong></td>
     `;
     tbody.appendChild(tr);
   });
@@ -1633,8 +1638,9 @@ function exportReportExcel() {
   const data = loadData();
   const dateVal = document.getElementById('reportDate').value || shiftDayStr();
   const isCurrentDay = (dateVal === todayStr() || dateVal === shiftDayStr());
-  const rows = [['اسم الموظف', 'الرمز', 'الفئة', 'الصفة', 'حالة الدوام', 'الموقع / النوبة', 'عدد البوابات', 'تفاصيل البوابات', 'إجمالي الساعات']];
-  const gateDetailRows = [['اسم الموظف', 'الرمز', 'الفئة', 'رقم البوابة', 'وقت الفتح', 'وقت الإغلاق', 'المدة (ساعة)', 'شركة الطيران', 'الوجهة']];
+  const rows = [['اسم الموظف', 'الرمز', 'الفئة', 'الصفة', 'حالة الدوام', 'تفاصيل البوابات', 'تفاصيل المناطق', 'إجمالي ساعات الموظف']];
+  const gateDetailRows = [['اسم الموظف', 'الرمز', 'الفئة', 'رقم البوابة', 'الشركة', 'الوجهة', 'من الساعة', 'إلى الساعة', 'المدة (ساعة)']];
+  const zoneDetailRows = [['اسم الموظف', 'الرمز', 'الفئة', 'المنطقة', 'النوبة', 'من الساعة', 'إلى الساعة', 'المدة (ساعة)']];
 
   getFilteredReportEmployees(data).forEach(emp => {
     const empLogs = data.logs.filter(l => l && l.empId === emp.id && l.date === dateVal);
@@ -1645,28 +1651,44 @@ function exportReportExcel() {
       const dur = Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0));
       gateDetailRows.push([
         emp.name, emp.code, emp.category, l.gate,
+        l.airline || '-', l.destination || '-',
         formatClockTime(l.startTime), formatClockTime(l.endTime),
-        Number(formatHoursDecimal(dur)), l.airline || '-', l.destination || '-'
+        Number(formatHoursDecimal(dur))
       ]);
       return formatGateDetailText(l.gate, l.startTime, l.endTime, l.airline, l.destination, false);
     });
-    const zoneList = empZoneLogs.map(l => `${l.zone} (${l.shift || ''}) [${formatClockTime(l.startTime)} - ${formatClockTime(l.endTime)}]`);
+    const zoneList = empZoneLogs.map(l => {
+      const dur = Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0));
+      zoneDetailRows.push([
+        emp.name, emp.code, emp.category, l.zone, l.shift || '-',
+        formatClockTime(l.startTime), formatClockTime(l.endTime),
+        Number(formatHoursDecimal(dur))
+      ]);
+      return formatZoneDetailText(l.zone, l.shift, l.startTime, l.endTime, false);
+    });
     if (isCurrentDay && emp.currentGate && emp.shiftStart) {
       const dur = Math.max(0, Date.now() - emp.shiftStart);
       totalMs += dur;
       gateDetailRows.push([
         emp.name, emp.code, emp.category, emp.currentGate,
+        emp.currentAirline || '-', emp.currentDestination || '-',
         formatClockTime(emp.shiftStart), 'جاري',
-        Number(formatHoursDecimal(dur)), emp.currentAirline || '-', emp.currentDestination || '-'
+        Number(formatHoursDecimal(dur))
       ]);
       gatesDetails.push(formatGateDetailText(emp.currentGate, emp.shiftStart, null, emp.currentAirline, emp.currentDestination, true));
     }
     if (isCurrentDay && emp.assignedZone) {
       if (emp.zoneActiveStart) {
-        totalMs += Math.max(0, Date.now() - emp.zoneActiveStart);
-        zoneList.push(`${emp.assignedZone} (${emp.assignedShift}) [${formatClockTime(emp.zoneActiveStart)} - جاري]`);
+        const dur = Math.max(0, Date.now() - emp.zoneActiveStart);
+        totalMs += dur;
+        zoneDetailRows.push([
+          emp.name, emp.code, emp.category, emp.assignedZone, emp.assignedShift || '-',
+          formatClockTime(emp.zoneActiveStart), 'جاري',
+          Number(formatHoursDecimal(dur))
+        ]);
+        zoneList.push(formatZoneDetailText(emp.assignedZone, emp.assignedShift, emp.zoneActiveStart, null, true));
       } else if (zoneList.length === 0) {
-        zoneList.push(`${emp.assignedZone} (${emp.assignedShift})`);
+        zoneList.push(`${emp.assignedZone}${emp.assignedShift && emp.assignedShift !== 'مباشر' ? ' (' + emp.assignedShift + ')' : ''}`);
       }
     }
     const absStatus = getAbsenceForDate(data, emp, dateVal);
@@ -1677,18 +1699,231 @@ function exportReportExcel() {
       emp.category,
       emp.isSupervisor ? 'رئيس فئة' : 'موظف',
       dutyStatus,
-      zoneList.join(' ; ') || '-',
-      gatesDetails.length,
-      gatesDetails.join(' ; ') || '-',
+      gatesDetails.join(' \n ') || '-',
+      zoneList.join(' \n ') || '-',
       Number(formatHoursDecimal(totalMs))
     ]);
   });
+
   const ws = XLSX.utils.aoa_to_sheet(rows);
   const wsGates = XLSX.utils.aoa_to_sheet(gateDetailRows);
+  const wsZones = XLSX.utils.aoa_to_sheet(zoneDetailRows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'تقرير التفتيش');
   XLSX.utils.book_append_sheet(wb, wsGates, 'تفاصيل البوابات');
+  XLSX.utils.book_append_sheet(wb, wsZones, 'تفاصيل المناطق');
   XLSX.writeFile(wb, `تقرير_التفتيش_${dateVal}.xlsx`);
+}
+
+function printCategoryWorkflowReport() {
+  const data = loadData();
+  const dateVal = document.getElementById('reportDate').value || shiftDayStr();
+  const catFilter = document.getElementById('reportCategory').value || 'ALL';
+  const catTitle = catFilter === 'ALL' ? 'جميع الفئات' : catFilter;
+  const isCurrentDay = (dateVal === todayStr() || dateVal === shiftDayStr());
+  const emps = getFilteredReportEmployees(data);
+  const empById = {};
+  emps.forEach(e => { empById[e.id] = e; });
+
+  const leaves = [];
+  const absences = [];
+  const missions = [];
+  const flightRows = [];
+  const zoneRows = [];
+  let grandTotalMs = 0;
+
+  emps.forEach(emp => {
+    const abs = getAbsenceForDate(data, emp, dateVal);
+    if (abs === 'إجازة') leaves.push(emp.name);
+    else if (abs === 'غياب') absences.push(emp.name);
+    else if (abs === 'مهمة') missions.push(emp.name);
+
+    const empLogs = data.logs.filter(l => l && l.empId === emp.id && l.date === dateVal);
+    empLogs.forEach(l => {
+      const dur = Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0));
+      grandTotalMs += dur;
+      flightRows.push({
+        figh: l.airline || '-',
+        to: l.destination || '-',
+        g: l.gate,
+        empName: emp.name,
+        t1: formatClockTime(l.startTime),
+        t2: formatClockTime(l.endTime),
+        startTs: Number(l.startTime) || 0,
+        notes: `${formatHoursDecimal(dur)} ساعة`
+      });
+    });
+    if (isCurrentDay && emp.currentGate && emp.shiftStart) {
+      const dur = Math.max(0, Date.now() - emp.shiftStart);
+      grandTotalMs += dur;
+      flightRows.push({
+        figh: emp.currentAirline || '-',
+        to: emp.currentDestination || '-',
+        g: emp.currentGate,
+        empName: emp.name,
+        t1: formatClockTime(emp.shiftStart),
+        t2: 'جاري',
+        startTs: Number(emp.shiftStart) || 0,
+        notes: `${formatHoursDecimal(dur)} ساعة (جاري)`
+      });
+    }
+
+    const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && (l.date === dateVal || l.date === shiftDayStr(new Date(dateVal + 'T12:00:00+03:00').getTime())));
+    empZoneLogs.forEach(l => {
+      const dur = Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0));
+      grandTotalMs += dur;
+      zoneRows.push({
+        empName: emp.name,
+        zone: l.zone,
+        shift: l.shift || '-',
+        t1: formatClockTime(l.startTime),
+        t2: formatClockTime(l.endTime),
+        dur: formatHoursDecimal(dur)
+      });
+    });
+    if (isCurrentDay && emp.assignedZone && emp.zoneActiveStart) {
+      const dur = Math.max(0, Date.now() - emp.zoneActiveStart);
+      grandTotalMs += dur;
+      zoneRows.push({
+        empName: emp.name,
+        zone: emp.assignedZone,
+        shift: emp.assignedShift || '-',
+        t1: formatClockTime(emp.zoneActiveStart),
+        t2: 'جاري',
+        dur: formatHoursDecimal(dur)
+      });
+    }
+  });
+
+  flightRows.sort((a, b) => a.startTs - b.startTs);
+  const minRows = Math.max(flightRows.length, 12);
+  let flightsHtml = '';
+  for (let i = 0; i < minRows; i++) {
+    const r = flightRows[i];
+    flightsHtml += `<tr>
+      <td style="text-align:center;">${i + 1}</td>
+      <td>${r ? escapeHtml(r.figh) : ''}</td>
+      <td>${r ? escapeHtml(r.to) : ''}</td>
+      <td style="text-align:center; font-weight:bold;">${r ? escapeHtml(r.g) : ''}</td>
+      <td>${r ? escapeHtml(r.empName) : ''}</td>
+      <td style="text-align:center;">${r ? escapeHtml(r.t1) : ''}</td>
+      <td style="text-align:center;">${r ? escapeHtml(r.t2) : ''}</td>
+      <td>${r ? escapeHtml(r.notes) : ''}</td>
+    </tr>`;
+  }
+
+  const renderNumberedBox = (items, minCount) => {
+    const count = Math.max(items.length, minCount);
+    let out = '';
+    for (let i = 0; i < count; i++) {
+      out += `<div class="side-line">${i + 1}. ${items[i] ? escapeHtml(items[i]) : ''}</div>`;
+    }
+    return out;
+  };
+
+  const zonesHtml = zoneRows.length
+    ? zoneRows.map((z, idx) => `<tr>
+        <td style="text-align:center;">${idx + 1}</td>
+        <td>${escapeHtml(z.empName)}</td>
+        <td>${escapeHtml(z.zone)}</td>
+        <td>${escapeHtml(z.shift)}</td>
+        <td style="text-align:center;">${escapeHtml(z.t1)}</td>
+        <td style="text-align:center;">${escapeHtml(z.t2)}</td>
+        <td style="text-align:center;">${escapeHtml(z.dur)} ساعة</td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center; color:#64748b;">لا توجد حركات مناطق مسجلة لهذا اليوم</td></tr>';
+
+  const win = window.open('', '_blank');
+  if (!win) {
+    alert('يرجى السماح بالنوافذ المنبثقة للطباعة.');
+    return;
+  }
+  win.document.write(`<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>تقرير سير العمل — ${escapeHtml(catTitle)} — ${escapeHtml(dateVal)}</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  body { font-family: Tahoma, Arial, sans-serif; color: #0f172a; margin: 12px; font-size: 12px; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 12px; }
+  .hdr h2 { margin: 0; font-size: 16px; color: #1e3a8a; }
+  .layout { display: grid; grid-template-columns: 1fr 220px; gap: 10px; align-items: start; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #334155; padding: 5px 6px; text-align: right; }
+  th { background: #e2e8f0; font-weight: bold; text-align: center; }
+  .side-box { border: 1px solid #334155; margin-bottom: 8px; }
+  .side-title { background: #e2e8f0; font-weight: bold; text-align: center; padding: 5px; border-bottom: 1px solid #334155; }
+  .side-line { padding: 3px 6px; border-bottom: 1px dotted #cbd5e1; min-height: 16px; font-size: 11px; }
+  .sec-title { margin: 14px 0 6px; font-size: 13px; font-weight: bold; color: #1e3a8a; }
+  .total-bar { margin-top: 10px; padding: 8px 12px; background: #f1f5f9; border: 1px solid #334155; font-weight: bold; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <h2>تقرير سير العمل اليومي — مطار دمشق الدولي</h2>
+    <div><strong>الفئة:</strong> ${escapeHtml(catTitle)} | <strong>التاريخ:</strong> ${escapeHtml(dateVal)}</div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28px;">#</th>
+            <th>FIGH (الشركة)</th>
+            <th>TO (الوجهة)</th>
+            <th style="width:45px;">G</th>
+            <th>LUGGAGE / الموظف</th>
+            <th style="width:58px;">T1</th>
+            <th style="width:58px;">T2</th>
+            <th>الملاحظات</th>
+          </tr>
+        </thead>
+        <tbody>${flightsHtml}</tbody>
+      </table>
+    </div>
+    <div>
+      <div class="side-box">
+        <div class="side-title">الإجازات (${leaves.length})</div>
+        ${renderNumberedBox(leaves, 5)}
+      </div>
+      <div class="side-box">
+        <div class="side-title">الغياب (${absences.length})</div>
+        ${renderNumberedBox(absences, 4)}
+      </div>
+      <div class="side-box">
+        <div class="side-title">التجميع / المهام (${missions.length})</div>
+        ${renderNumberedBox(missions, 4)}
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">تفاصيل المناطق (من الساعة إلى الساعة)</div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:30px;">#</th>
+        <th>الموظف</th>
+        <th>المنطقة</th>
+        <th>النوبة</th>
+        <th>من الساعة</th>
+        <th>إلى الساعة</th>
+        <th>المدة</th>
+      </tr>
+    </thead>
+    <tbody>${zonesHtml}</tbody>
+  </table>
+
+  <div class="total-bar">
+    <span>إجمالي حركات البوابات: ${flightRows.length} | إجمالي حركات المناطق: ${zoneRows.length}</span>
+    <span>إجمالي ساعات العمل الكلي لليوم: ${formatHoursDecimal(grandTotalMs)} ساعة</span>
+  </div>
+
+  <script>window.onload = function() { window.print(); };<\/script>
+</body>
+</html>`);
+  win.document.close();
 }
 
 function changeMasterPass() {
