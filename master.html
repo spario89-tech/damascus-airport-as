@@ -394,6 +394,10 @@ function normalizeData(rawObj) {
   if (!Array.isArray(data.zones) || data.zones.length === 0) {
     data.zones = DEFAULT_ZONES.map(z => Object.assign({}, z));
   }
+  const DEFAULT_PORTAL_ZONE_NAMES = ['منطقة العموم', 'منطقة الميزان', 'منطقة القاعات'];
+  data.zones = data.zones.map(z => Object.assign({}, z, {
+    showInPortal: typeof z.showInPortal === 'boolean' ? z.showInPortal : DEFAULT_PORTAL_ZONE_NAMES.includes(z.name)
+  }));
   if (!Array.isArray(data.logs)) data.logs = [];
   if (!Array.isArray(data.absenceLogs)) data.absenceLogs = [];
   if (!Array.isArray(data.zoneLogs)) data.zoneLogs = [];
@@ -1471,12 +1475,17 @@ function renderZones() {
     const card = document.createElement('div');
     card.className = 'qr-card';
     card.id = 'qr-card-' + idx;
+    const portalBadge = z.showInPortal
+      ? '<div class="no-print" style="display:inline-block; background:#dcfce7; color:#166534; font-size:11px; font-weight:bold; padding:2px 8px; border-radius:99px; margin-bottom:6px;">ظاهر في بوابة الموظف</div>'
+      : '';
     card.innerHTML = `
       <h3>${escapeHtml(z.name)}</h3>
+      ${portalBadge}
       <div class="qr-sub">Damascus airport AS program</div>
       <div class="qr-code-box" id="qr-box-${idx}"></div>
       <div style="font-size:11px; color:#64748b; margin-bottom:8px; direction:ltr;">${escapeHtml(z.qrCode)}</div>
-      <div class="row-inline no-print" style="justify-content:center;">
+      <div class="row-inline no-print" style="justify-content:center; flex-wrap:wrap; gap:6px;">
+        <button type="button" class="${z.showInPortal ? 'btn-warning' : 'btn-success'}" onclick="toggleZoneInPortal('${escapeAttr(z.id)}')">${z.showInPortal ? 'إزالة من البوابة' : 'إضافة لبوابة الموظف'}</button>
         <button type="button" class="btn-primary" onclick="printSingleQr('${escapeAttr(z.name)}', '${escapeAttr(z.qrCode)}')">طباعة البطاقة</button>
         <button type="button" class="btn-danger" onclick="deleteZone('${escapeAttr(z.id)}')">حذف</button>
       </div>
@@ -1502,9 +1511,19 @@ function addZone() {
   }
   const id = 'z_' + Date.now();
   const qrCode = 'DAM_ZONE_' + Date.now().toString(36).toUpperCase();
-  data.zones.push({ id, name, qrCode });
+  data.zones.push({ id, name, qrCode, showInPortal: false });
   saveData(data);
   input.value = '';
+  renderZones();
+}
+
+
+function toggleZoneInPortal(zoneId) {
+  const data = loadData();
+  const z = data.zones.find(item => item.id === zoneId);
+  if (!z) return;
+  z.showInPortal = !z.showInPortal;
+  saveData(data);
   renderZones();
 }
 
@@ -1811,10 +1830,15 @@ async function pushFullSnapshotToSupabase(data) {
     }
 
     if (Array.isArray(data.zones) && data.zones.length) {
-      await sbRest('zones?on_conflict=id', 'POST',
-        data.zones.map(z => ({ id: z.id, name: z.name, qr_code: z.qrCode })),
-        'resolution=merge-duplicates,return=minimal'
-      );
+      const zPayloads = data.zones.map(z => ({ id: z.id, name: z.name, qr_code: z.qrCode, show_in_portal: !!z.showInPortal }));
+      try {
+        await sbRest('zones?on_conflict=id', 'POST', zPayloads, 'resolution=merge-duplicates,return=minimal');
+      } catch (colErr) {
+        if (/400/.test(String(colErr && colErr.message || ''))) {
+          const zFb = zPayloads.map(p => ({ id: p.id, name: p.name, qr_code: p.qr_code }));
+          await sbRest('zones?on_conflict=id', 'POST', zFb, 'resolution=merge-duplicates,return=minimal');
+        } else { throw colErr; }
+      }
     }
 
     if (Array.isArray(data.employees) && data.employees.length) {
@@ -1895,7 +1919,7 @@ async function pullFromSupabase() {
       masterPassword: (settingsRows && settingsRows[0] && settingsRows[0].master_password) || localData.masterPassword,
       nextCode: (settingsRows && settingsRows[0] && Number(settingsRows[0].next_code)) || localData.nextCode,
       categories: (catRows && catRows.length) ? catRows.map(r => r.name) : localData.categories,
-      zones: Array.isArray(zoneRows) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code })) : localData.zones,
+      zones: Array.isArray(zoneRows) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code, showInPortal: typeof r.show_in_portal === 'boolean' ? r.show_in_portal : undefined })) : localData.zones,
       employees: Array.isArray(empRows) ? empRows.map(mapEmpFromDb) : localData.employees,
       logs: (gateRows || []).map(r => ({
         id: r.id,
@@ -1987,7 +2011,15 @@ async function flushOfflineQueue() {
       } else if (op.type === 'delete_category') {
         await sbRest(`categories?name=eq.${encodeURIComponent(op.name)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_zone') {
-        await sbRest('zones?on_conflict=id', 'POST', { id: op.zone.id, name: op.zone.name, qr_code: op.zone.qrCode }, 'resolution=merge-duplicates,return=minimal');
+        const zonePayload = { id: op.zone.id, name: op.zone.name, qr_code: op.zone.qrCode, show_in_portal: !!op.zone.showInPortal };
+        try {
+          await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            delete zonePayload.show_in_portal;
+            await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
+          } else { throw colErr; }
+        }
       } else if (op.type === 'delete_zone') {
         await sbRest(`zones?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'insert_gate_log') {

@@ -464,6 +464,10 @@ function normalizeData(rawObj) {
   if (!Array.isArray(data.zones) || data.zones.length === 0) {
     data.zones = DEFAULT_ZONES.map(z => Object.assign({}, z));
   }
+  const DEFAULT_PORTAL_ZONE_NAMES = ['منطقة العموم', 'منطقة الميزان', 'منطقة القاعات'];
+  data.zones = data.zones.map(z => Object.assign({}, z, {
+    showInPortal: typeof z.showInPortal === 'boolean' ? z.showInPortal : DEFAULT_PORTAL_ZONE_NAMES.includes(z.name)
+  }));
   if (!Array.isArray(data.logs)) data.logs = [];
   if (!Array.isArray(data.absenceLogs)) data.absenceLogs = [];
   if (!Array.isArray(data.zoneLogs)) data.zoneLogs = [];
@@ -670,7 +674,8 @@ function renderAll() {
     const btnStartQr = document.getElementById('btnStartZoneQr');
     const btnEndQr = document.getElementById('btnEndZoneQr');
     const btnEndDirect = document.getElementById('btnEndZoneDirect');
-    const isQuickZone = QUICK_ZONES.includes(me.assignedZone);
+    const portalZoneNames = (data.zones || []).filter(z => z.showInPortal).map(z => z.name);
+    const isQuickZone = me.assignedShift === 'مباشر' || portalZoneNames.includes(me.assignedZone);
     if (isInZoneNow) {
       document.getElementById('myZoneStatusText').textContent = 'الحالة: مباشر بالعمل حالياً في المنطقة';
       document.getElementById('myZoneTimerRow').classList.remove('hidden');
@@ -725,13 +730,14 @@ function renderAll() {
       qzGrid.classList.add('hidden');
     } else {
       qzGrid.classList.remove('hidden');
-      QUICK_ZONES.forEach(zName => {
+      const activePortalZones = (data.zones || []).filter(z => z.showInPortal);
+      activePortalZones.forEach(zObj => {
         const zBtn = document.createElement('button');
         zBtn.type = 'button';
         zBtn.className = 'gate-btn';
-        zBtn.textContent = zName;
+        zBtn.textContent = zObj.name;
         zBtn.disabled = !!(me.currentGate || me.absenceStatus || isInZoneNow);
-        zBtn.onclick = () => startQuickZone(zName);
+        zBtn.onclick = () => startQuickZone(zObj.name);
         qzGrid.appendChild(zBtn);
       });
     }
@@ -1558,10 +1564,15 @@ async function pushFullSnapshotToSupabase(data) {
     }
 
     if (Array.isArray(data.zones) && data.zones.length) {
-      await sbRest('zones?on_conflict=id', 'POST',
-        data.zones.map(z => ({ id: z.id, name: z.name, qr_code: z.qrCode })),
-        'resolution=merge-duplicates,return=minimal'
-      );
+      const zPayloads = data.zones.map(z => ({ id: z.id, name: z.name, qr_code: z.qrCode, show_in_portal: !!z.showInPortal }));
+      try {
+        await sbRest('zones?on_conflict=id', 'POST', zPayloads, 'resolution=merge-duplicates,return=minimal');
+      } catch (colErr) {
+        if (/400/.test(String(colErr && colErr.message || ''))) {
+          const zFb = zPayloads.map(p => ({ id: p.id, name: p.name, qr_code: p.qr_code }));
+          await sbRest('zones?on_conflict=id', 'POST', zFb, 'resolution=merge-duplicates,return=minimal');
+        } else { throw colErr; }
+      }
     }
 
     if (Array.isArray(data.employees) && data.employees.length) {
@@ -1642,7 +1653,7 @@ async function pullFromSupabase() {
       masterPassword: (settingsRows && settingsRows[0] && settingsRows[0].master_password) || localData.masterPassword,
       nextCode: (settingsRows && settingsRows[0] && Number(settingsRows[0].next_code)) || localData.nextCode,
       categories: (catRows && catRows.length) ? catRows.map(r => r.name) : localData.categories,
-      zones: Array.isArray(zoneRows) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code })) : localData.zones,
+      zones: Array.isArray(zoneRows) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code, showInPortal: typeof r.show_in_portal === 'boolean' ? r.show_in_portal : undefined })) : localData.zones,
       employees: Array.isArray(empRows) ? empRows.map(mapEmpFromDb) : localData.employees,
       logs: (gateRows || []).map(r => ({
         id: r.id,
@@ -1734,7 +1745,15 @@ async function flushOfflineQueue() {
       } else if (op.type === 'delete_category') {
         await sbRest(`categories?name=eq.${encodeURIComponent(op.name)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_zone') {
-        await sbRest('zones?on_conflict=id', 'POST', { id: op.zone.id, name: op.zone.name, qr_code: op.zone.qrCode }, 'resolution=merge-duplicates,return=minimal');
+        const zonePayload = { id: op.zone.id, name: op.zone.name, qr_code: op.zone.qrCode, show_in_portal: !!op.zone.showInPortal };
+        try {
+          await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            delete zonePayload.show_in_portal;
+            await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
+          } else { throw colErr; }
+        }
       } else if (op.type === 'delete_zone') {
         await sbRest(`zones?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'insert_gate_log') {
