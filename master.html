@@ -67,20 +67,20 @@
     <h1>Damascus airport AS program</h1>
   </div>
   <div class="header-actions">
-    <button type="button" onclick="forcePushAllToCloud()" title="رفع جميع البيانات المحلية الحالية إلى السحابة">رفع الكل للسحابة</button>
-    <button type="button" onclick="forceCloudRefresh()">تحديث المزامنة</button>
-    <button type="button" onclick="runMaintenanceRestart()" title="تنظيف الكاش وإعادة تشغيل البرنامج">صيانة / ريستارت</button>
-    <a href="staff.html" target="_blank"><button type="button">فتح برنامج الموظفين</button></a>
+    <button type="button" onclick="forcePushAllToCloud()" title="رفع جميع البيانات المحلية الحالية إلى السحابة">رفع البيانات</button>
+    <button type="button" onclick="forceCloudRefresh()">مزامنة</button>
+    <button type="button" onclick="runMaintenanceRestart()" title="تنظيف الكاش وإعادة تشغيل البرنامج">إعادة تشغيل</button>
+    <a href="staff.html" target="_blank"><button type="button">بوابة الموظفين</button></a>
     <button type="button" id="btnLogout" class="btn-danger hidden" onclick="logoutMaster()">خروج</button>
   </div>
 </header>
 
 <div id="loginView" class="login-box">
   <img src="./logo.png" alt="GACA Logo" class="login-brand-logo" />
-  <div class="card-title">دخول الماستر — Damascus airport AS program</div>
+  <div class="card-title">تسجيل الدخول</div>
   <form onsubmit="handleMasterLogin(event)">
     <div class="form-group">
-      <label for="masterPassInput">كلمة مرور الماستر</label>
+      <label for="masterPassInput">كلمة المرور</label>
       <input type="password" id="masterPassInput" required autofocus />
     </div>
     <button type="submit" class="btn-primary" style="width:100%">دخول</button>
@@ -99,7 +99,7 @@
 
   <div id="tab-employees">
     <div class="card no-print">
-      <div class="card-title">إضافة موظف أو استيراد ملف</div>
+      <div class="card-title">إضافة واستيراد</div>
       <div class="row-inline" style="margin-bottom:12px;">
         <input type="text" id="newEmpName" placeholder="اسم الموظف" style="max-width:240px;" />
         <select id="newEmpCategory" style="max-width:190px;"></select>
@@ -116,9 +116,9 @@
         <span>قائمة الموظفين (<span id="empCount">0</span>)</span>
         <div class="row-inline no-print">
           <button type="button" id="btnBulkDelete" class="btn-danger hidden" onclick="bulkDeleteEmployees()">حذف المحددين (0)</button>
-          <button type="button" onclick="printEmployeeCodes()">طباعة رموز الدخول</button>
+          <button type="button" onclick="printEmployeeCodes()">طباعة الرموز</button>
           <button type="button" onclick="resetEmployeeNumbering()">تصفير الترقيم</button>
-          <button type="button" class="btn-primary" onclick="openPermissionsForSelectedOrFirst()">تعديل الصلاحيات والفئة</button>
+          <button type="button" class="btn-primary" onclick="openPermissionsForSelectedOrFirst()">الصلاحيات</button>
           <select id="filterCategory" onchange="renderEmployees()" style="max-width:180px;"></select>
           <input type="text" id="searchEmp" placeholder="بحث بالاسم أو الرمز..." oninput="renderEmployees()" style="max-width:200px;" />
         </div>
@@ -167,8 +167,8 @@
   <div id="tab-zones" class="hidden">
     <div class="card no-print">
       <div class="card-title">
-        <span>إدارة المواقع الثابتة وطباعة رموز QR</span>
-        <button type="button" class="btn-primary" onclick="window.print()">طباعة جميع بطاقات QR</button>
+        <span>المواقع الثابتة وQR</span>
+        <button type="button" class="btn-primary" onclick="window.print()">طباعة QR</button>
       </div>
       <div class="row-inline">
         <input type="text" id="newZoneName" placeholder="اسم موقع جديد (اختياري)..." style="max-width:260px;" />
@@ -176,7 +176,7 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-title">بطاقات QR للمواقع الثابتة — Damascus airport AS program</div>
+      <div class="card-title">بطاقات QR للمواقع</div>
       <div id="zonesQrGrid" class="qr-grid"></div>
     </div>
   </div>
@@ -218,7 +218,7 @@
 
   <div id="tab-settings" class="hidden">
     <div class="card" style="max-width:480px;">
-      <div class="card-title">تغيير كلمة مرور الماستر</div>
+      <div class="card-title">تغيير كلمة المرور</div>
       <div class="form-group">
         <label for="newMasterPass">كلمة المرور الجديدة</label>
         <input type="password" id="newMasterPass" />
@@ -227,11 +227,11 @@
     </div>
 
     <div class="card" style="max-width:480px;">
-      <div class="card-title">النسخ الاحتياطي والاستعادة (محلي)</div>
-      <p style="margin-top:0; color:#475569; font-size:13px;">يمكنك حفظ نسخة احتياطية كاملة على جهازك (ملف JSON) أو استعادتها في أي وقت، كما يحتفظ المتصفح بنسخة احتياطية تلقائية عند كل تعديل.</p>
+      <div class="card-title">النسخ الاحتياطي</div>
+      
       <div class="row-inline" style="margin-bottom:12px;">
-        <button type="button" class="btn-success" onclick="exportBackupJson()">تنزيل نسخة احتياطية (JSON)</button>
-        <button type="button" onclick="restoreAutoBackup()">استعادة النسخة التلقائية</button>
+        <button type="button" class="btn-success" onclick="exportBackupJson()">تصدير JSON</button>
+        <button type="button" onclick="restoreAutoBackup()">استعادة تلقائية</button>
       </div>
       <div class="row-inline">
         <label for="backupFileInput" style="margin:0;">استعادة من ملف JSON:</label>
@@ -243,7 +243,7 @@
 
 <div id="editModal" class="modal-backdrop hidden">
   <div class="modal">
-    <div class="card-title">تعديل بيانات وفئة وصلاحيات الموظف</div>
+    <div class="card-title">تعديل بيانات الموظف</div>
     <input type="hidden" id="editEmpId" />
     <div class="form-group">
       <label for="editEmpSelectPicker">اختيار الموظف</label>
@@ -254,7 +254,7 @@
       <input type="text" id="editEmpName" />
     </div>
     <div class="form-group">
-      <label for="editEmpCode">رمز الدخول (للموظف)</label>
+      <label for="editEmpCode">رمز الدخول</label>
       <input type="text" id="editEmpCode" />
     </div>
     <div class="form-group">
@@ -273,11 +273,11 @@
         <select id="editSupCategory"></select>
       </div>
       <div class="form-group">
-        <label for="editSupUser">اسم المستخدم (رئيس الفئة)</label>
+        <label for="editSupUser">اسم المستخدم</label>
         <input type="text" id="editSupUser" />
       </div>
       <div class="form-group">
-        <label for="editSupPass">كلمة المرور (رئيس الفئة)</label>
+        <label for="editSupPass">كلمة المرور</label>
         <input type="text" id="editSupPass" />
       </div>
     </div>
@@ -1247,7 +1247,7 @@ function renderEmployees() {
       <td class="no-print">
         ${emp.currentGate ? `<button type="button" class="btn-danger" onclick="endEmployeeGateByMaster('${escapeAttr(emp.id)}')">إنهاء البوابة</button>` : ''}
         ${(emp.zoneActiveStart && emp.assignedZone) ? `<button type="button" class="btn-danger" onclick="endEmployeeZoneByMaster('${escapeAttr(emp.id)}')">إنهاء الموقع</button>` : ''}
-        <button type="button" onclick="openEditModal('${escapeAttr(emp.id)}')">تعديل / فئة / صلاحية</button>
+        <button type="button" onclick="openEditModal('${escapeAttr(emp.id)}')">تعديل</button>
         <button type="button" class="btn-danger" onclick="deleteEmployee('${escapeAttr(emp.id)}')">حذف</button>
       </td>
     `;
@@ -1895,7 +1895,7 @@ async function pullFromSupabase() {
       masterPassword: (settingsRows && settingsRows[0] && settingsRows[0].master_password) || localData.masterPassword,
       nextCode: (settingsRows && settingsRows[0] && Number(settingsRows[0].next_code)) || localData.nextCode,
       categories: (catRows && catRows.length) ? catRows.map(r => r.name) : localData.categories,
-      zones: (zoneRows && zoneRows.length) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code })) : localData.zones,
+      zones: Array.isArray(zoneRows) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code })) : localData.zones,
       employees: Array.isArray(empRows) ? empRows.map(mapEmpFromDb) : localData.employees,
       logs: (gateRows || []).map(r => ({
         id: r.id,
@@ -1984,6 +1984,8 @@ async function flushOfflineQueue() {
         await sbRest(`employees?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_category') {
         await sbRest('categories?on_conflict=name', 'POST', { name: op.name }, 'resolution=ignore-duplicates,return=minimal');
+      } else if (op.type === 'delete_category') {
+        await sbRest(`categories?name=eq.${encodeURIComponent(op.name)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_zone') {
         await sbRest('zones?on_conflict=id', 'POST', { id: op.zone.id, name: op.zone.name, qr_code: op.zone.qrCode }, 'resolution=merge-duplicates,return=minimal');
       } else if (op.type === 'delete_zone') {
@@ -2064,6 +2066,11 @@ function syncDataToCloud(prevData, nextData) {
   (normNext.categories || []).forEach(cat => {
     if (!(normPrev.categories || []).includes(cat)) {
       enqueueOfflineOp({ type: 'add_category', name: cat });
+    }
+  });
+  (normPrev.categories || []).forEach(pCat => {
+    if (!(normNext.categories || []).includes(pCat)) {
+      enqueueOfflineOp({ type: 'delete_category', name: pCat });
     }
   });
 
