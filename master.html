@@ -9,61 +9,474 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --primary: #1e3a8a;
-      --primary-hover: #172554;
+      --primary: #054239;
+      --primary-hover: #002623;
+      --primary-soft: #E6F2F0;
+      --accent: #B9A779;
+      --accent-soft: #F3EFE6;
+      --bg: #F7F4F0;
+      --surface: #FFFFFF;
+      --surface-alt: #FAF8F5;
+      --border: #E4DDD2;
+      --border-strong: #D4C8B4;
+      --text: #161616;
+      --muted: #495760;
+      --danger: #B42318;
+      --danger-hover: #912018;
+      --success: #0F6A43;
+      --success-hover: #0A5233;
+      --warning-bg: #C89B3C;
+      --warning-hover: #B0862E;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 1px 2px rgba(5, 66, 57, 0.05), 0 2px 6px rgba(22, 22, 22, 0.04);
+      --shadow-md: 0 4px 14px rgba(5, 66, 57, 0.07), 0 10px 28px rgba(22, 22, 22, 0.05);
+      --shadow-modal: 0 22px 54px rgba(0, 38, 35, 0.28);
+      --font-sans: 'RB', 'Tajawal', 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
     }
-    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); direction: rtl; font-size: 14px; }
-    header { background: var(--primary); color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0f172a; }
-    header h1 { margin: 0; font-size: 17px; }
-    .header-actions { display: flex; gap: 8px; align-items: center; }
-    .container { max-width: 1180px; margin: 18px auto; padding: 0 15px; }
-    .card { background: var(--surface); border: 1px solid var(--border); padding: 16px; margin-bottom: 16px; }
-    .card-title { font-size: 15px; font-weight: bold; margin: 0 0 12px 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .login-box { max-width: 400px; margin: 50px auto; background: var(--surface); border: 1px solid var(--border); padding: 24px; }
-    .form-group { margin-bottom: 12px; }
-    label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; }
-    input[type="text"], input[type="password"], input[type="date"], select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); font-size: 14px; background: #fff; color: var(--text); }
-    input:focus, select:focus { outline: none; border-color: var(--primary); }
-    button { padding: 8px 14px; border: 1px solid #94a3b8; background: #e2e8f0; color: var(--text); cursor: pointer; font-weight: bold; font-size: 13px; }
-    button:hover { background: #cbd5e1; }
-    button.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    button.btn-primary:hover { background: var(--primary-hover); }
-    button.btn-danger { background: #dc2626; color: #fff; border-color: #b91c1c; }
-    button.btn-danger:hover { background: #b91c1c; }
-    button.btn-success { background: #16a34a; color: #fff; border-color: #15803d; }
-    button.btn-success:hover { background: #15803d; }
-    .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 2px solid var(--border); flex-wrap: wrap; }
-    .tab-btn { padding: 9px 16px; border: 1px solid var(--border); border-bottom: none; background: #e2e8f0; }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: right; }
-    th { background: #e2e8f0; font-weight: bold; }
-    .badge { padding: 3px 8px; font-weight: bold; font-size: 12px; display: inline-block; border: 1px solid currentColor; }
+
+    * { box-sizing: border-box; font-family: var(--font-sans); }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      direction: rtl;
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url("./logo.png");
+      background-repeat: no-repeat;
+      background-position: center center;
+      background-size: min(44vw, 420px);
+      opacity: 0.04;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header, .login-box, .container { position: relative; z-index: 1; }
+
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, #03332C 100%);
+      color: #fff;
+      padding: 12px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 3px solid var(--accent);
+      box-shadow: 0 3px 14px rgba(0, 38, 35, 0.16);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: #fff;
+    }
+    .header-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .app-logo-badge {
+      width: 44px;
+      height: 44px;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+    .app-logo-badge img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .header-actions a { text-decoration: none; }
+    .header-actions button {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(185, 167, 121, 0.45);
+      min-height: 38px;
+      padding: 7px 13px;
+      font-size: 13px;
+    }
+    .header-actions button:hover {
+      background: rgba(185, 167, 121, 0.24);
+      border-color: var(--accent);
+    }
+    .header-actions button.btn-danger {
+      background: var(--danger);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+    .header-actions button.btn-danger:hover { background: var(--danger-hover); }
+
+    .container { max-width: 1220px; margin: 22px auto; padding: 0 18px 28px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 16px 0;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .card-title > span:first-child {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title > span:first-child::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      border-radius: 4px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .login-box {
+      max-width: 420px;
+      margin: 56px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--radius-lg);
+      padding: 30px 26px;
+      box-shadow: var(--shadow-md);
+    }
+    .login-brand-logo {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 14px auto;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    input[type="file"],
+    select {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+    input[type="file"] {
+      padding: 7px 10px;
+      background: var(--surface-alt);
+      cursor: pointer;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(5, 66, 57, 0.14);
+    }
+    input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 15px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
+    }
+    button:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    button.btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(5, 66, 57, 0.18);
+    }
+    button.btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    button.btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    button.btn-danger:hover {
+      background: var(--danger-hover);
+      border-color: var(--danger-hover);
+    }
+    button.btn-success {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+    button.btn-success:hover {
+      background: var(--success-hover);
+      border-color: var(--success-hover);
+    }
+    button.btn-warning {
+      background: var(--accent-soft);
+      color: #6B4E12;
+      border-color: var(--accent);
+    }
+    button.btn-warning:hover {
+      background: #E8DFC8;
+      border-color: #9E8B5B;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      padding: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 9px 18px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      min-height: 40px;
+    }
+    .tab-btn:hover {
+      background: var(--accent-soft);
+      color: var(--primary);
+      border-color: transparent;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: inset 0 -3px 0 var(--accent), 0 2px 8px rgba(5, 66, 57, 0.2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      border-left: 1px solid #EFEAE2;
+      padding: 11px 12px;
+      text-align: right;
+      vertical-align: middle;
+    }
+    th:last-child, td:last-child { border-left: none; }
+    tbody tr:last-child td { border-bottom: none; }
+    th {
+      background: var(--accent-soft);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 13px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      border-bottom: 2px solid var(--accent);
+      white-space: nowrap;
+    }
+    tbody tr:nth-child(even) { background: var(--surface-alt); }
+    tbody tr:hover { background: #F1EDE5; }
+    td button {
+      min-height: 34px;
+      padding: 5px 10px;
+      font-size: 12px;
+      margin: 2px;
+    }
+
+    .badge {
+      padding: 4px 11px;
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--radius-pill);
+      background: rgba(5, 66, 57, 0.06);
+      border: 1px solid currentColor;
+      white-space: nowrap;
+    }
+
     .row-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .error-msg { color: #dc2626; font-weight: bold; margin-top: 8px; font-size: 13px; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 2147483647; }
-    .modal { background: #fff; border: 1px solid var(--border); padding: 20px; width: 95%; max-width: 440px; border-radius: 6px; box-shadow: 0 12px 32px rgba(0,0,0,0.25); }
-    .hidden { display: none; }
-    .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 12px; }
-    .qr-card { border: 2px solid var(--primary); background: #fff; padding: 16px; text-align: center; border-radius: 6px; page-break-inside: avoid; }
+    .error-msg {
+      color: var(--danger);
+      background: #FDECEC;
+      border: 1px solid #F2B6B8;
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-weight: 700;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 38, 35, 0.48);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2147483647;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      padding: 24px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-modal);
+      animation: modalFadeIn 0.18s ease-out;
+    }
+    .hidden { display: none !important; }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 18px;
+      margin-top: 14px;
+    }
+    .qr-card {
+      border: 1.5px solid var(--border-strong);
+      border-top: 4px solid var(--primary);
+      background: var(--surface);
+      padding: 18px 16px;
+      text-align: center;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      page-break-inside: avoid;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .qr-card:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
     .qr-card h3 { margin: 0 0 6px 0; color: var(--primary); font-size: 16px; }
-    .qr-card .qr-code-box { display: flex; justify-content: center; margin: 12px 0; min-height: 150px; align-items: center; }
-    .qr-card .qr-sub { font-size: 12px; color: #475569; margin-bottom: 10px; }
+    .qr-card .qr-code-box {
+      display: flex;
+      justify-content: center;
+      margin: 12px auto;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      min-height: 170px;
+      align-items: center;
+    }
+    .qr-card .qr-sub { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+
+    @media (max-width: 768px) {
+      header { padding: 12px 14px; }
+      header h1 { font-size: 15px; }
+      .header-actions { width: 100%; justify-content: flex-start; }
+      .header-actions button { flex: 1 1 auto; min-height: 40px; font-size: 12.5px; padding: 7px 10px; }
+      .container { margin: 14px auto; padding: 0 10px 24px; }
+      .card { padding: 14px; border-radius: 10px; }
+      .tabs { padding: 5px; gap: 5px; }
+      .tab-btn { flex: 1 1 calc(50% - 6px); text-align: center; padding: 9px 10px; font-size: 13px; }
+      .row-inline > input,
+      .row-inline > select { max-width: 100% !important; flex: 1 1 100%; }
+      .login-box { margin: 28px 12px; padding: 24px 18px; }
+    }
 
     @media print {
       .no-print { display: none !important; }
-      body { background: #fff; }
-      .card { border: none; padding: 0; }
+      body { background: #fff !important; color: #000 !important; }
+      body::before { opacity: 0.035; background-size: 300px; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { border: none; box-shadow: none; padding: 0; margin-bottom: 10px; }
+      table { border-radius: 0; font-size: 12px; }
+      th { position: static; background: #f3f0ea !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .qr-card { box-shadow: none; border: 1.5px solid #054239; }
     }
   </style>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#1e3a8a" />
-  <link rel="icon" type="image/png" href="./logo.png" alt="GACA Logo" /></span>
+  <meta name="theme-color" content="#054239" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+</head>
+<body>
+
+<header class="no-print">
+  <div class="header-brand">
+    <span class="app-logo-badge"><img src="./logo.png" alt="GACA Logo" /></span>
     <h1>Damascus airport AS program</h1>
   </div>
   <div class="header-actions">
@@ -278,7 +691,10 @@
       </div>
       <div class="form-group">
         <label for="editSupPass">كلمة المرور</label>
-        <input type="text" id="editSupPass" />
+        <div class="row-inline" style="flex-wrap:nowrap;">
+          <input type="password" id="editSupPass" autocomplete="new-password" style="flex:1;" />
+          <button type="button" onclick="(function(b){const inp=document.getElementById('editSupPass');if(!inp)return;const show=inp.type==='password';inp.type=show?'text':'password';b.textContent=show?'إخفاء':'إظهار';})(this)">إظهار</button>
+        </div>
       </div>
     </div>
     <div class="row-inline" style="justify-content:flex-end; margin-top:14px;">
@@ -330,6 +746,38 @@ function shiftDayStr(tsMs = Date.now()) {
   }
 }
 
+function makeUniqueLogId(prefix, empId) {
+  const safeEmp = String(empId || 'emp').replace(/[^a-zA-Z0-9_-]/g, '').slice(-12);
+  return `${prefix}_${safeEmp}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function normalizeArabicKey(str) {
+  return String(str || '')
+    .trim()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function getScheduledCategoryForShiftDay(dateStr, categories) {
+  // Operational rotation: 2026-12-22 = الفئة الأولى، 2026-12-23 = الفئة الثانية، 2026-12-24 = الفئة الثالثة (08:30 -> 08:30)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return '';
+  const anchorUtc = Date.UTC(2026, 11, 22);
+  const parts = String(dateStr).split('-').map(Number);
+  const targetUtc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  const diffDays = Math.round((targetUtc - anchorUtc) / 86400000);
+  const idx = ((diffDays % 3) + 3) % 3;
+  const canonicalOrder = ['الفئة الأولى', 'الفئة الثانية', 'الفئة الثالثة'];
+  const targetNorm = normalizeArabicKey(canonicalOrder[idx]);
+  if (Array.isArray(categories) && categories.length) {
+    const matched = categories.find(c => normalizeArabicKey(c) === targetNorm);
+    if (matched) return matched;
+  }
+  return canonicalOrder[idx];
+}
+
 function getDefaultData() {
   return {
     masterPassword: '1234',
@@ -362,6 +810,7 @@ function normalizeData(rawObj) {
   }
   const firstCat = data.categories[0];
   const t = todayStr();
+  const sd = shiftDayStr();
   data.employees = (Array.isArray(data.employees) ? data.employees : []).map((emp, i) => {
     const safeEmp = emp && typeof emp === 'object' ? emp : {};
     const cat = safeEmp.category && data.categories.includes(safeEmp.category) ? safeEmp.category : firstCat;
@@ -369,9 +818,9 @@ function normalizeData(rawObj) {
     const supCat = isSup
       ? (safeEmp.supervisorCategory && data.categories.includes(safeEmp.supervisorCategory) ? safeEmp.supervisorCategory : cat)
       : '';
-    const sd = shiftDayStr();
-    const hasValidAbsence = safeEmp.absenceStatus && ABSENCE_TYPES.includes(safeEmp.absenceStatus) && (safeEmp.absenceDate === t || safeEmp.absenceDate === sd);
-    const hasValidZone = !!(safeEmp.assignedZone && safeEmp.assignedDate === sd);
+    const hasValidAbsence = safeEmp.absenceStatus && ABSENCE_TYPES.includes(safeEmp.absenceStatus) && (safeEmp.absenceDate === sd || safeEmp.absenceDate === t);
+    const hasActiveZone = typeof safeEmp.zoneActiveStart === 'number' && Number.isFinite(safeEmp.zoneActiveStart);
+    const hasValidZone = !!(safeEmp.assignedZone && (safeEmp.assignedDate === sd || hasActiveZone));
     return Object.assign({}, safeEmp, {
       id: safeEmp.id || ('e_norm_' + i),
       name: String(safeEmp.name || '').trim() || ('موظف ' + (i + 1)),
@@ -388,7 +837,7 @@ function normalizeData(rawObj) {
       assignedZone: hasValidZone ? safeEmp.assignedZone : '',
       assignedShift: hasValidZone ? (safeEmp.assignedShift || 'نوبة أولى') : '',
       assignedDate: hasValidZone ? safeEmp.assignedDate : '',
-      zoneActiveStart: (hasValidZone && typeof safeEmp.zoneActiveStart === 'number' && Number.isFinite(safeEmp.zoneActiveStart)) ? safeEmp.zoneActiveStart : null
+      zoneActiveStart: (hasValidZone && hasActiveZone) ? safeEmp.zoneActiveStart : null
     });
   });
   if (!Array.isArray(data.zones) || data.zones.length === 0) {
@@ -425,11 +874,16 @@ function saveData(data) {
   try {
     const prev = localStorage.getItem(STORAGE_KEY);
     if (prev) {
-      localStorage.setItem(BACKUP_KEY, prev);
+      try { localStorage.setItem(BACKUP_KEY, prev); } catch (e) {}
       prevObj = JSON.parse(prev);
     }
   } catch (e) {}
-  localStorage.setItem(STORAGE_KEY, serialized);
+  try {
+    localStorage.setItem(STORAGE_KEY, serialized);
+  } catch (e) {
+    console.warn('localStorage write warning:', e && e.message);
+  }
+  if (typeof localWriteEpoch === 'number') localWriteEpoch++;
   if (typeof syncDataToCloud === 'function') {
     syncDataToCloud(prevObj, normalized);
   }
@@ -485,12 +939,12 @@ function restoreAutoBackup() {
   if (!confirm('هل تريد استعادة آخر نسخة احتياطية تلقائية محفوظة في المتصفح؟')) return;
   try {
     const parsed = JSON.parse(raw);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeData(parsed)));
+    saveData(parsed);
     refreshCategorySelects();
     renderEmployees();
     renderCategories();
     renderReport();
-    alert('تمت استعادة النسخة التلقائية بنجاح');
+    alert('تمت استعادة النسخة التلقائية بنجاح ومزامنتها');
   } catch (e) {
     alert('تعذر استعادة النسخة التلقائية');
   }
@@ -500,42 +954,74 @@ function formatHoursDecimal(ms) {
   return (Math.max(0, Number(ms) || 0) / 3600000).toFixed(2);
 }
 
-function getAbsenceForDate(data, emp, dateVal) {
-  if (dateVal === todayStr() && emp.absenceStatus && emp.absenceDate === dateVal) {
+function getAbsenceForDate(data, emp, dateVal, absMap) {
+  if (absMap) {
+    const fromMap = absMap.get(emp.id);
+    if (fromMap) return fromMap;
+  } else {
+    const rec = (data.absenceLogs || []).find(a => a && a.empId === emp.id && a.date === dateVal);
+    if (rec && rec.status) return rec.status;
+  }
+  if ((dateVal === shiftDayStr() || dateVal === todayStr()) && emp.absenceStatus && emp.absenceDate === dateVal) {
     return emp.absenceStatus;
   }
-  const rec = (data.absenceLogs || []).find(a => a && a.empId === emp.id && a.date === dateVal);
-  return rec ? rec.status : '';
+  return '';
 }
 
 let isLoggedIn = false;
 let activeTab = "employees";
 let isPulling = false;
 
-function handleMasterLogin(e) {
+async function handleMasterLogin(e) {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
   const passInput = document.getElementById('masterPassInput');
   const err = document.getElementById('loginError');
   const pass = passInput ? String(passInput.value || '').trim() : '';
-  const data = loadData();
-  const expected = String(data.masterPassword || '1234').trim();
-  if (pass === expected) {
+  if (!pass) return;
+  if (err) err.classList.add('hidden');
+
+  let authOk = false;
+  let errText = 'كلمة المرور غير صحيحة';
+
+  if (navigator.onLine) {
+    try {
+      const authData = await callAsLogin({ mode: 'master', password: pass });
+      if (authData && authData.access_token) {
+        saveAuthSession(authData);
+        authOk = true;
+      }
+    } catch (authErr) {
+      errText = (authErr && authErr.message) || 'كلمة المرور غير صحيحة';
+      authOk = false;
+    }
+  } else {
+    const data = loadData();
+    const expected = String(data.masterPassword || '1234').trim();
+    authOk = (pass === expected);
+  }
+
+  if (authOk) {
     isLoggedIn = true;
     if (err) err.classList.add('hidden');
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('mainView').classList.remove('hidden');
     document.getElementById('btnLogout').classList.remove('hidden');
     document.getElementById('reportDate').value = shiftDayStr();
+    if (navigator.onLine) {
+      await flushOfflineQueue();
+      await pullFromSupabase();
+    }
     refreshCategorySelects();
     renderEmployees();
   } else if (err) {
-    err.textContent = 'كلمة المرور غير صحيحة';
+    err.textContent = errText;
     err.classList.remove('hidden');
   }
 }
 
 function logoutMaster() {
   isLoggedIn = false;
+  clearAuthSession();
   closeModal();
   document.getElementById('masterPassInput').value = '';
   document.getElementById('mainView').classList.add('hidden');
@@ -559,53 +1045,52 @@ function switchTab(tab, btn) {
   if (tab === 'reports') renderReport();
 }
 
+function setSelectOptionsIfChanged(sel, html, keepValue, isValidFn) {
+  if (!sel || sel.dataset.lastOptsHtml === html) return;
+  sel.innerHTML = html;
+  sel.dataset.lastOptsHtml = html;
+  if (isValidFn(keepValue)) sel.value = keepValue;
+}
+
 function refreshCategorySelects() {
   const data = loadData();
   const cats = data.categories;
+  const plainOpts = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  const allOpts = `<option value="ALL">كل الفئات</option>` + plainOpts;
 
   const newEmpCat = document.getElementById('newEmpCategory');
-  const curNewEmpCat = newEmpCat.value;
-  newEmpCat.innerHTML = cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
-  if (cats.includes(curNewEmpCat)) newEmpCat.value = curNewEmpCat;
+  if (newEmpCat) setSelectOptionsIfChanged(newEmpCat, plainOpts, newEmpCat.value, v => cats.includes(v));
 
   const filterCat = document.getElementById('filterCategory');
-  const curFilterCat = filterCat.value;
-  filterCat.innerHTML = `<option value="ALL">كل الفئات</option>` + cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
-  if (curFilterCat === 'ALL' || cats.includes(curFilterCat)) filterCat.value = curFilterCat || 'ALL';
+  if (filterCat) setSelectOptionsIfChanged(filterCat, allOpts, filterCat.value || 'ALL', v => v === 'ALL' || cats.includes(v));
 
   const repCat = document.getElementById('reportCategory');
-  const curRepCat = repCat.value;
-  repCat.innerHTML = `<option value="ALL">كل الفئات</option>` + cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
-  if (curRepCat === 'ALL' || cats.includes(curRepCat)) repCat.value = curRepCat || 'ALL';
+  if (repCat) setSelectOptionsIfChanged(repCat, allOpts, repCat.value || 'ALL', v => v === 'ALL' || cats.includes(v));
 
   const editModal = document.getElementById('editModal');
   const isEditModalOpen = editModal && !editModal.classList.contains('hidden');
   if (!isEditModalOpen) {
     const editEmpCat = document.getElementById('editEmpCategory');
     const editSupCat = document.getElementById('editSupCategory');
-    const curEditEmpCat = editEmpCat ? editEmpCat.value : '';
-    const curEditSupCat = editSupCat ? editSupCat.value : '';
-    const opts = cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
-    if (editEmpCat && editEmpCat.innerHTML !== opts) {
-      editEmpCat.innerHTML = opts;
-      if (cats.includes(curEditEmpCat)) editEmpCat.value = curEditEmpCat;
-    }
-    if (editSupCat && editSupCat.innerHTML !== opts) {
-      editSupCat.innerHTML = opts;
-      if (cats.includes(curEditSupCat)) editSupCat.value = curEditSupCat;
-    }
+    if (editEmpCat) setSelectOptionsIfChanged(editEmpCat, plainOpts, editEmpCat.value, v => cats.includes(v));
+    if (editSupCat) setSelectOptionsIfChanged(editSupCat, plainOpts, editSupCat.value, v => cats.includes(v));
   }
 }
 
 function escapeHtml(str) {
-  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  return String(str == null ? '' : str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 }
 
 function escapeAttr(str) {
-  return String(str || '')
+  return String(str == null ? '' : str)
     .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/"/g, '&quot;');
+    .replace(/'/g, '\\u0027')
+    .replace(/"/g, '\\u0022')
+    .replace(/&/g, '\\u0026')
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n');
 }
 
 function generateUniqueCode(data) {
@@ -635,8 +1120,14 @@ function addSingleEmployee() {
     password: '',
     currentGate: null,
     shiftStart: null,
+    currentAirline: '',
+    currentDestination: '',
     absenceStatus: '',
-    absenceDate: ''
+    absenceDate: '',
+    assignedZone: '',
+    assignedShift: '',
+    assignedDate: '',
+    zoneActiveStart: null
   });
   saveData(data);
   input.value = '';
@@ -647,13 +1138,16 @@ function matchExplicitCategory(text, data) {
   const clean = String(text || '').trim().replace(/^[:\-–—#•*]+|[:\-–—#•*]+$/g, '').trim();
   if (!clean) return null;
 
-  const existing = (data.categories || []).find(c => c.toLowerCase() === clean.toLowerCase());
+  const cleanKey = normalizeArabicKey(clean);
+  const existing = (data.categories || []).find(c => normalizeArabicKey(c) === cleanKey);
   if (existing) return existing;
 
-  // Match canonical Arabic ordinals / category titles like "الفئة الأولى", "الفئة الثانية", "الفئة الثالثة", "الفئة الرابعة", etc.
-  if (/^(ال)?فئة\s+(الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|\d+|[^:：\-–—\n]{1,20})$/i.test(clean)) {
+  // Match canonical Arabic ordinals / numbered category titles only (prevents stray text creating fake categories)
+  if (/^(ال)?فئة\s+(الأولى|الاولى|الأولي|الاولي|الثانية|الثانيه|الثالثة|الثالثه|الرابعة|الرابعه|الخامسة|الخامسه|السادسة|السادسه|السابعة|السابعه|الثامنة|الثامنه|التاسعة|التاسعه|العاشرة|العاشره|\d+)$/i.test(clean)) {
     const normalizedCat = clean.startsWith('الفئة') ? clean : ('الفئة ' + clean.replace(/^فئة\s+/i, ''));
-    return normalizedCat.trim();
+    const normKey = normalizeArabicKey(normalizedCat);
+    const matchedExisting = (data.categories || []).find(c => normalizeArabicKey(c) === normKey);
+    return matchedExisting || normalizedCat.trim();
   }
 
   return null;
@@ -810,12 +1304,13 @@ function extractEntriesFromDocxHtml(htmlStr, data) {
 }
 
 function addEmployeeRecord(data, name, category) {
-  const cleanName = String(name || '').trim();
+  const cleanName = String(name || '').replace(/\s+/g, ' ').trim();
   if (!cleanName) return;
-  if (data.employees.some(emp => emp.name === cleanName)) return;
+  const normKey = normalizeArabicKey(cleanName);
+  if (data.employees.some(emp => normalizeArabicKey(emp.name) === normKey)) return;
   const code = generateUniqueCode(data);
   data.employees.push({
-    id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    id: 'e_' + Date.now() + '_' + data.employees.length + '_' + Math.random().toString(36).slice(2, 6),
     name: cleanName,
     code,
     category: category || data.categories[0],
@@ -825,8 +1320,14 @@ function addEmployeeRecord(data, name, category) {
     password: '',
     currentGate: null,
     shiftStart: null,
+    currentAirline: '',
+    currentDestination: '',
     absenceStatus: '',
-    absenceDate: ''
+    absenceDate: '',
+    assignedZone: '',
+    assignedShift: '',
+    assignedDate: '',
+    zoneActiveStart: null
   });
 }
 
@@ -882,13 +1383,13 @@ function handleFileUpload(e) {
 function isExcelNoiseOrHeader(text) {
   const s = String(text || '').trim();
   if (!s || s.length < 2) return true;
-  if (/^[\d\s.,\-/#]+$/.test(s)) return true;
-  const norm = s.replace(/[\s:：\-–—_]+/g, '').toLowerCase();
+  if (/^[\d\s.,\-/#+()]+$/.test(s)) return true;
+  const norm = normalizeArabicKey(s).replace(/[\s:：\-–—_]+/g, '');
   const headers = [
     'الاسم', 'اسماالموظف', 'اسمالموظف', 'الاسمالكامل', 'الاسمالرباعي', 'الاسمالثلاثي',
     'الموظف', 'الموظفين', 'الرمز', 'رمزدخول', 'رمزالدوام', 'رمزالخول', 'رمزموظف',
-    'الفئة', 'الفئات', 'القسم', 'الشعبة', 'الرقم', 'التسلسل', 'ت', 'م', 'العدد',
-    'الصفة', 'الوظيفة', 'الملاحظات', 'ملاحظات', 'التوقيع', 'الحالة', 'الموقع', 'النوبة',
+    'الفئه', 'الفئات', 'القسم', 'الشعبه', 'الرقم', 'التسلسل', 'ت', 'م', 'العدد',
+    'الصفه', 'الوظيفه', 'الملاحظات', 'ملاحظات', 'التوقيع', 'الحاله', 'الموقع', 'النوبه',
     'name', 'fullname', 'employee', 'code', 'id', 'category', 'no', 'num', 'notes'
   ];
   return headers.includes(norm);
@@ -899,7 +1400,8 @@ function importWorkbookSmart(wb, fallbackCat) {
   const ensureCat = (catName) => {
     const clean = String(catName || '').trim();
     if (!clean) return fallbackCat || data.categories[0];
-    const existing = data.categories.find(c => c.toLowerCase() === clean.toLowerCase());
+    const cleanKey = normalizeArabicKey(clean);
+    const existing = data.categories.find(c => normalizeArabicKey(c) === cleanKey);
     if (existing) return existing;
     data.categories.push(clean);
     return clean;
@@ -917,10 +1419,10 @@ function importWorkbookSmart(wb, fallbackCat) {
     const sheetCatMatch = matchExplicitCategory(sheetName, data);
     const sheetDefaultCat = sheetCatMatch ? ensureCat(sheetCatMatch) : (fallbackCat || data.categories[0]);
 
-    // Strategy A: Check if a header row has 2+ side-by-side Category columns (e.g. Col A = الفئة الأولى, Col B = الفئة الثانية...)
+    // Strategy A: Check if a header row (within first 15 rows) has 2+ side-by-side Category columns
     let sideBySideHeaderIdx = -1;
     let colCatMap = {};
-    for (let r = 0; r < Math.min(rows.length, 8); r++) {
+    for (let r = 0; r < Math.min(rows.length, 15); r++) {
       const row = rows[r] || [];
       const foundCols = {};
       row.forEach((cell, cIdx) => {
@@ -941,7 +1443,7 @@ function importWorkbookSmart(wb, fallbackCat) {
       for (let r = sideBySideHeaderIdx + 1; r < rows.length; r++) {
         const row = rows[r] || [];
         colIndices.forEach(cIdx => {
-          const val = String(row[cIdx] || '').trim();
+          const val = String(row[cIdx] || '').replace(/\s+/g, ' ').trim();
           if (!val || isExcelNoiseOrHeader(val) || matchExplicitCategory(val, data)) return;
           extracted.push({ name: val, category: colCatMap[cIdx] });
         });
@@ -949,17 +1451,17 @@ function importWorkbookSmart(wb, fallbackCat) {
       return;
     }
 
-    // Strategy B: Standard tabular format with explicit "Name" and "Category" columns
+    // Strategy B: Standard tabular format with explicit "Name" and "Category" columns (within first 15 rows)
     let nameColIdx = -1;
     let catColIdx = -1;
     let tableHeaderRowIdx = -1;
-    for (let r = 0; r < Math.min(rows.length, 8); r++) {
+    for (let r = 0; r < Math.min(rows.length, 15); r++) {
       const row = rows[r] || [];
       let nCol = -1, cCol = -1;
       row.forEach((cell, cIdx) => {
-        const norm = String(cell || '').trim().replace(/[\s:：\-–—_]+/g, '').toLowerCase();
+        const norm = normalizeArabicKey(cell).replace(/[\s:：\-–—_]+/g, '');
         if (['الاسم', 'اسمالموظف', 'الاسمالكامل', 'الاسمالثلاثي', 'الاسمالرباعي', 'name', 'fullname', 'employee'].includes(norm)) nCol = cIdx;
-        if (['الفئة', 'فئة', 'category', 'group'].includes(norm)) cCol = cIdx;
+        if (['الفئه', 'فئه', 'category', 'group'].includes(norm)) cCol = cIdx;
       });
       if (nCol !== -1 && cCol !== -1) {
         nameColIdx = nCol;
@@ -972,20 +1474,20 @@ function importWorkbookSmart(wb, fallbackCat) {
     if (tableHeaderRowIdx !== -1) {
       for (let r = tableHeaderRowIdx + 1; r < rows.length; r++) {
         const row = rows[r] || [];
-        const nameVal = String(row[nameColIdx] || '').trim();
+        const nameVal = String(row[nameColIdx] || '').replace(/\s+/g, ' ').trim();
         const catVal = String(row[catColIdx] || '').trim();
         if (!nameVal || isExcelNoiseOrHeader(nameVal) || matchExplicitCategory(nameVal, data)) continue;
-        const matchedCat = catVal ? (matchExplicitCategory(catVal, data) || catVal) : sheetDefaultCat;
+        const matchedCat = catVal ? (matchExplicitCategory(catVal, data) || sheetDefaultCat) : sheetDefaultCat;
         extracted.push({ name: nameVal, category: ensureCat(matchedCat) });
       }
       return;
     }
 
-    // Strategy C: Stacked tables / sequential rows (one or more categories stacked vertically)
+    // Strategy C: Stacked tables / sequential rows (take only first valid name per row to avoid importing notes/titles as fake employees)
     let activeCat = sheetDefaultCat;
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r] || [];
-      const nonEmpty = row.map(c => String(c || '').trim()).filter(Boolean);
+      const nonEmpty = row.map(c => String(c || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
       if (!nonEmpty.length) continue;
 
       let rowCat = null;
@@ -1005,9 +1507,7 @@ function importWorkbookSmart(wb, fallbackCat) {
       }
       if (candidateNames.length > 0) {
         const targetCat = rowCat || activeCat;
-        candidateNames.forEach(nm => {
-          extracted.push({ name: nm, category: targetCat });
-        });
+        extracted.push({ name: candidateNames[0], category: targetCat });
       }
     }
   });
@@ -1020,17 +1520,21 @@ function importWorkbookSmart(wb, fallbackCat) {
   let added = 0;
   let skipped = 0;
   const catCounts = {};
-  extracted.forEach(item => {
-    const cleanName = item.name.trim();
+  const existingNameKeys = new Set(data.employees.map(e => normalizeArabicKey(e.name)));
+  const baseTs = Date.now();
+  extracted.forEach((item, idx) => {
+    const cleanName = String(item.name || '').replace(/\s+/g, ' ').trim();
     if (!cleanName) return;
-    if (data.employees.some(e => e.name.trim().toLowerCase() === cleanName.toLowerCase())) {
+    const normKey = normalizeArabicKey(cleanName);
+    if (existingNameKeys.has(normKey)) {
       skipped++;
       return;
     }
+    existingNameKeys.add(normKey);
     const cat = ensureCat(item.category);
     const code = generateUniqueCode(data);
     data.employees.push({
-      id: 'emp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      id: 'emp_' + baseTs + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
       name: cleanName,
       code: String(code),
       category: cat,
@@ -1181,6 +1685,16 @@ function printEmployeeCodes() {
 async function runMaintenanceRestart() {
   if (!confirm('سيتم تنظيف الكاش المؤقت وإعادة تشغيل البرنامج وسحب أحدث نسخة وبيانات من السحابة دون حذف بياناتك. هل تريد المتابعة؟')) return;
   try {
+    if (navigator.onLine) {
+      await flushOfflineQueue();
+      if (getOfflineQueue().length > 0) {
+        if (!confirm('توجد عمليات لم تُرفع بعد إلى السحابة. هل تريد المتابعة بإعادة التشغيل على أي حال (ستبقى العمليات محفوظة محلياً)؟')) {
+          return;
+        }
+      } else {
+        await pullFromSupabase();
+      }
+    }
     if ('caches' in window) {
       const keys = await caches.keys();
       await Promise.all(keys.map(k => caches.delete(k)));
@@ -1189,12 +1703,11 @@ async function runMaintenanceRestart() {
       const regs = await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map(r => r.unregister()));
     }
-    if (navigator.onLine) {
-      await flushOfflineQueue();
-      await pullFromSupabase();
-    }
-  } catch (e) {}
-  window.location.reload(true);
+  } catch (e) {
+    console.warn('Maintenance restart warning:', e && e.message);
+  }
+  const base = window.location.pathname || './master.html';
+  window.location.replace(base + '?r=' + Date.now());
 }
 
 function renderEmployees() {
@@ -1240,7 +1753,7 @@ function renderEmployees() {
       statusColor = '#991b1b';
     }
     tr.innerHTML = `
-      <td class="no-print" style="text-align:center;"><input type="checkbox" class="emp-select-cb" value="${escapeAttr(emp.id)}" ${prevSelectedIds.has(emp.id) ? 'checked' : ''} onchange="updateBulkDeleteBtn()" /></td>
+      <td class="no-print" style="text-align:center;"><input type="checkbox" class="emp-select-cb" value="${escapeHtml(emp.id)}" ${prevSelectedIds.has(emp.id) ? 'checked' : ''} onchange="updateBulkDeleteBtn()" /></td>
       <td><strong>${escapeHtml(emp.name)}</strong></td>
       <td>${escapeHtml(emp.code)}</td>
       <td>${escapeHtml(emp.category)}</td>
@@ -1295,7 +1808,7 @@ function openEditModal(id) {
   if (!emp) return;
   const picker = document.getElementById('editEmpSelectPicker');
   if (picker) {
-    picker.innerHTML = data.employees.map(e => `<option value="${escapeAttr(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)} - ${escapeHtml(e.category)})</option>`).join('');
+    picker.innerHTML = data.employees.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)} - ${escapeHtml(e.category)})</option>`).join('');
   }
   loadEmployeeIntoModal(emp.id);
   const modal = document.getElementById('editModal');
@@ -1366,13 +1879,14 @@ function endEmployeeGateByMaster(empId) {
   const emp = data.employees.find(e => e.id === empId);
   if (!emp || !emp.currentGate) return;
   if (!confirm(`إنهاء مهمة بوابة ${emp.currentGate} للموظف ${emp.name}؟`)) return;
+  const startTs = emp.shiftStart || Date.now();
   data.logs.push({
-    id: 'l_' + Date.now(),
+    id: makeUniqueLogId('l', emp.id),
     empId: emp.id,
     gate: emp.currentGate,
-    startTime: emp.shiftStart,
+    startTime: startTs,
     endTime: Date.now(),
-    date: shiftDayStr(),
+    date: shiftDayStr(startTs),
     airline: emp.currentAirline || '',
     destination: emp.currentDestination || ''
   });
@@ -1389,16 +1903,22 @@ function endEmployeeZoneByMaster(empId) {
   const emp = data.employees.find(e => e.id === empId);
   if (!emp || !emp.zoneActiveStart) return;
   if (!confirm(`إنهاء مهمة الموقع (${emp.assignedZone}) للموظف ${emp.name}؟`)) return;
+  const startTs = emp.zoneActiveStart;
   data.zoneLogs.push({
-    id: 'zl_' + Date.now(),
+    id: makeUniqueLogId('zl', emp.id),
     empId: emp.id,
     zone: emp.assignedZone,
     shift: emp.assignedShift || '',
-    startTime: emp.zoneActiveStart,
+    startTime: startTs,
     endTime: Date.now(),
-    date: shiftDayStr()
+    date: shiftDayStr(startTs)
   });
   emp.zoneActiveStart = null;
+  if (emp.assignedShift === 'مباشر' || (emp.assignedDate && emp.assignedDate !== shiftDayStr())) {
+    emp.assignedZone = '';
+    emp.assignedShift = '';
+    emp.assignedDate = '';
+  }
   saveData(data);
   renderEmployees();
 }
@@ -1466,10 +1986,17 @@ function renderCategories() {
   });
 }
 
-function renderZones() {
+let lastRenderedZonesSig = '';
+
+function renderZones(forceRedraw = false) {
   const data = loadData();
   const grid = document.getElementById('zonesQrGrid');
   if (!grid) return;
+  const sig = JSON.stringify((data.zones || []).map(z => [z.id, z.name, z.qrCode, !!z.showInPortal]));
+  if (!forceRedraw && sig === lastRenderedZonesSig && grid.childElementCount > 0) {
+    return;
+  }
+  lastRenderedZonesSig = sig;
   grid.innerHTML = '';
   data.zones.forEach((z, idx) => {
     const card = document.createElement('div');
@@ -1542,11 +2069,12 @@ function deleteZone(zoneId) {
 function printSingleQr(zoneName, qrCode) {
   const win = window.open('', '_blank', 'width=460,height=560');
   if (!win) { alert('يرجى السماح بالنوافذ المنبثقة للطباعة'); return; }
+  const safeQrJson = JSON.stringify(String(qrCode || '')).replace(/</g, '\\u003c');
   win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>طباعة QR - ${escapeHtml(zoneName)}</title>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>
   <style>body{font-family:Tahoma,Arial,sans-serif;text-align:center;padding:30px;} .box{border:3px solid #1e3a8a;padding:24px;border-radius:12px;display:inline-block;} h1{color:#1e3a8a;margin:0 0 8px 0;font-size:26px;} p{color:#475569;margin:0 0 18px 0;} #q{display:flex;justify-content:center;margin:16px 0;}</style>
   </head><body><div class="box"><h1>${escapeHtml(zoneName)}</h1><p>Damascus airport AS program — امسح الرمز للمباشرة والإنهاء</p><div id="q"></div><div style="font-size:12px;color:#64748b;direction:ltr;">${escapeHtml(qrCode)}</div></div>
-  <script>window.onload=function(){new QRCode(document.getElementById('q'),{text:${JSON.stringify(qrCode)},width:220,height:220});setTimeout(function(){window.print();},350);};<\/script></body></html>`);
+  <script>window.onload=function(){new QRCode(document.getElementById('q'),{text:${safeQrJson},width:220,height:220});setTimeout(function(){window.print();},350);};<\/script></body></html>`);
   win.document.close();
 }
 
@@ -1585,36 +2113,162 @@ function formatZoneDetailText(zone, shift, startTime, endTime, isActive) {
   return `${zone}${shiftTxt} | من الساعة ${openT} إلى الساعة ${closeT}`;
 }
 
+const remoteReportCache = new Map();
+const remoteReportInFlight = new Map();
+const MAX_REPORT_CACHE_DAYS = 15;
+
+function isLiveShiftDate(dateVal) {
+  return dateVal === shiftDayStr();
+}
+
+function getMergedLogsForDate(data, dateVal) {
+  const cached = !isLiveShiftDate(dateVal) ? remoteReportCache.get(dateVal) : null;
+  if (cached) return cached;
+  return {
+    logs: (data.logs || []).filter(l => l && l.date === dateVal),
+    zoneLogs: (data.zoneLogs || []).filter(l => l && l.date === dateVal),
+    absenceLogs: (data.absenceLogs || []).filter(a => a && a.date === dateVal)
+  };
+}
+
+async function fetchReportDayFromSupabase(dateVal, force = false) {
+  if (!dateVal || isLiveShiftDate(dateVal)) return null;
+  if (!force && remoteReportCache.has(dateVal)) return remoteReportCache.get(dateVal);
+  if (!navigator.onLine) return null;
+  if (remoteReportInFlight.has(dateVal)) return remoteReportInFlight.get(dateVal);
+
+  const p = (async () => {
+    const enc = encodeURIComponent(dateVal);
+    const [gateRows, zoneLogRows, absRows] = await Promise.all([
+      sbFetchAllRows(`gate_logs?log_date=eq.${enc}&select=*&order=start_time.asc`),
+      sbFetchAllRows(`zone_logs?log_date=eq.${enc}&select=*&order=start_time.asc`),
+      sbFetchAllRows(`absence_logs?log_date=eq.${enc}&select=*`)
+    ]);
+    const entry = {
+      logs: (gateRows || []).map(r => ({
+        id: r.id,
+        empId: r.emp_id,
+        gate: Number(r.gate),
+        startTime: Number(r.start_time),
+        endTime: Number(r.end_time),
+        date: r.log_date,
+        airline: r.airline || '',
+        destination: r.destination || ''
+      })),
+      zoneLogs: (zoneLogRows || []).map(r => ({
+        id: r.id,
+        empId: r.emp_id,
+        zone: r.zone,
+        shift: r.shift || '',
+        startTime: Number(r.start_time),
+        endTime: Number(r.end_time),
+        date: r.log_date
+      })),
+      absenceLogs: (absRows || []).map(r => ({
+        empId: r.emp_id,
+        date: r.log_date,
+        status: r.status
+      })),
+      fetchedAt: Date.now()
+    };
+    if (remoteReportCache.size >= MAX_REPORT_CACHE_DAYS) {
+      const oldestKey = remoteReportCache.keys().next().value;
+      if (oldestKey) remoteReportCache.delete(oldestKey);
+    }
+    remoteReportCache.set(dateVal, entry);
+    return entry;
+  })().catch(e => {
+    console.warn('Historical report fetch warning:', dateVal, e && e.message);
+    return null;
+  }).finally(() => {
+    remoteReportInFlight.delete(dateVal);
+  });
+
+  remoteReportInFlight.set(dateVal, p);
+  return p;
+}
+
+function buildReportIndex(dayData) {
+  const gateByEmp = new Map();
+  const zoneByEmp = new Map();
+  const absByEmp = new Map();
+  (dayData.logs || []).forEach(l => {
+    if (!l || !l.empId) return;
+    let arr = gateByEmp.get(l.empId);
+    if (!arr) { arr = []; gateByEmp.set(l.empId, arr); }
+    arr.push(l);
+  });
+  (dayData.zoneLogs || []).forEach(l => {
+    if (!l || !l.empId) return;
+    let arr = zoneByEmp.get(l.empId);
+    if (!arr) { arr = []; zoneByEmp.set(l.empId, arr); }
+    arr.push(l);
+  });
+  (dayData.absenceLogs || []).forEach(a => {
+    if (a && a.empId && a.status) absByEmp.set(a.empId, a.status);
+  });
+  return { gateByEmp, zoneByEmp, absByEmp };
+}
+
 function renderReport() {
   const data = loadData();
-  const dateVal = document.getElementById('reportDate').value || shiftDayStr();
+  const dateEl = document.getElementById('reportDate');
+  const dateVal = (dateEl && dateEl.value) || shiftDayStr();
   const catFilter = document.getElementById('reportCategory').value || 'ALL';
-  document.getElementById('reportDateTitle').textContent = `${dateVal} (${catFilter === 'ALL' ? 'كل الفئات' : catFilter})`;
+  const scheduledCat = getScheduledCategoryForShiftDay(dateVal, data.categories);
+  const schedLabel = scheduledCat ? ` — المناوبة المجدولة: ${scheduledCat}` : '';
+  document.getElementById('reportDateTitle').textContent = `${dateVal} (${catFilter === 'ALL' ? 'كل الفئات' : catFilter})${schedLabel}`;
+  const tbody = document.getElementById('reportTableBody');
+
+  if (!isLiveShiftDate(dateVal) && !remoteReportCache.has(dateVal) && navigator.onLine) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#1e3a8a; padding:18px; font-weight:bold;">جاري استدعاء سجلات هذا اليوم من السحابة...</td></tr>';
+    fetchReportDayFromSupabase(dateVal).then(() => {
+      const curDate = (document.getElementById('reportDate') && document.getElementById('reportDate').value) || shiftDayStr();
+      if (curDate === dateVal && activeTab === 'reports') {
+        renderReportNow(loadData(), dateVal);
+      }
+    });
+    return;
+  }
+
+  renderReportNow(data, dateVal);
+}
+
+function renderReportNow(data, dateVal) {
   const tbody = document.getElementById('reportTableBody');
   tbody.innerHTML = '';
-  const isCurrentDay = (dateVal === todayStr() || dateVal === shiftDayStr());
+  const dayData = getMergedLogsForDate(data, dateVal);
+  const { gateByEmp, zoneByEmp, absByEmp } = buildReportIndex(dayData);
+  const nowMs = Date.now();
+  const frag = document.createDocumentFragment();
 
   getFilteredReportEmployees(data).forEach(emp => {
-    const empLogs = data.logs.filter(l => l && l.empId === emp.id && l.date === dateVal);
-    const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && (l.date === dateVal || l.date === shiftDayStr(new Date(dateVal + 'T12:00:00+03:00').getTime())));
+    const empLogs = gateByEmp.get(emp.id) || [];
+    const empZoneLogs = zoneByEmp.get(emp.id) || [];
     let totalMs = empLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     totalMs += empZoneLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     const gatesDetails = empLogs.map(l => formatGateDetailText(l.gate, l.startTime, l.endTime, l.airline, l.destination, false));
     const zoneList = empZoneLogs.map(l => formatZoneDetailText(l.zone, l.shift, l.startTime, l.endTime, false));
-    if (isCurrentDay && emp.currentGate && emp.shiftStart) {
-      totalMs += Math.max(0, Date.now() - emp.shiftStart);
+    let hasActualActivity = (empLogs.length > 0 || empZoneLogs.length > 0);
+    let hasAssignedOnly = false;
+
+    if (emp.currentGate && emp.shiftStart && shiftDayStr(emp.shiftStart) === dateVal) {
+      totalMs += Math.max(0, nowMs - emp.shiftStart);
       gatesDetails.push(formatGateDetailText(emp.currentGate, emp.shiftStart, null, emp.currentAirline, emp.currentDestination, true));
+      hasActualActivity = true;
     }
-    if (isCurrentDay && emp.assignedZone) {
-      if (emp.zoneActiveStart) {
-        totalMs += Math.max(0, Date.now() - emp.zoneActiveStart);
+    if (emp.assignedZone) {
+      if (emp.zoneActiveStart && shiftDayStr(emp.zoneActiveStart) === dateVal) {
+        totalMs += Math.max(0, nowMs - emp.zoneActiveStart);
         zoneList.push(formatZoneDetailText(emp.assignedZone, emp.assignedShift, emp.zoneActiveStart, null, true));
-      } else if (zoneList.length === 0) {
-        zoneList.push(`${emp.assignedZone}${emp.assignedShift && emp.assignedShift !== 'مباشر' ? ' (' + emp.assignedShift + ')' : ''}`);
+        hasActualActivity = true;
+      } else if (!emp.zoneActiveStart && emp.assignedDate === dateVal && zoneList.length === 0) {
+        zoneList.push(`${emp.assignedZone}${emp.assignedShift && emp.assignedShift !== 'مباشر' ? ' (' + emp.assignedShift + ')' : ''} (لم يباشر)`);
+        hasAssignedOnly = true;
       }
     }
-    const absStatus = getAbsenceForDate(data, emp, dateVal);
-    const dutyStatus = absStatus ? absStatus : ((gatesDetails.length > 0 || zoneList.length > 0) ? 'مناوب' : '-');
+    const absStatus = getAbsenceForDate(data, emp, dateVal, absByEmp);
+    const dutyStatus = absStatus ? absStatus : (hasActualActivity ? 'مناوب' : (hasAssignedOnly ? 'مكلّف (لم يباشر)' : '-'));
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td><strong>${escapeHtml(emp.name)}</strong></td>
@@ -1626,27 +2280,35 @@ function renderReport() {
       <td style="line-height:1.7;">${zoneList.length ? zoneList.map(z => escapeHtml(z)).join('<br>') : '-'}</td>
       <td style="white-space:nowrap;"><strong>${formatHoursDecimal(totalMs)} ساعة</strong></td>
     `;
-    tbody.appendChild(tr);
+    frag.appendChild(tr);
   });
+  tbody.appendChild(frag);
 }
 
-function exportReportExcel() {
+async function exportReportExcel() {
   if (typeof XLSX === 'undefined') {
     alert('تعذر تحميل مكتبة التصدير إلى Excel');
     return;
   }
-  const data = loadData();
   const dateVal = document.getElementById('reportDate').value || shiftDayStr();
-  const isCurrentDay = (dateVal === todayStr() || dateVal === shiftDayStr());
+  if (!isLiveShiftDate(dateVal) && !remoteReportCache.has(dateVal) && navigator.onLine) {
+    await fetchReportDayFromSupabase(dateVal);
+  }
+  const data = loadData();
+  const dayData = getMergedLogsForDate(data, dateVal);
+  const { gateByEmp, zoneByEmp, absByEmp } = buildReportIndex(dayData);
+  const nowMs = Date.now();
   const rows = [['اسم الموظف', 'الرمز', 'الفئة', 'الصفة', 'حالة الدوام', 'تفاصيل البوابات', 'تفاصيل المناطق', 'إجمالي ساعات الموظف']];
   const gateDetailRows = [['اسم الموظف', 'الرمز', 'الفئة', 'رقم البوابة', 'الشركة', 'الوجهة', 'من الساعة', 'إلى الساعة', 'المدة (ساعة)']];
   const zoneDetailRows = [['اسم الموظف', 'الرمز', 'الفئة', 'المنطقة', 'النوبة', 'من الساعة', 'إلى الساعة', 'المدة (ساعة)']];
 
   getFilteredReportEmployees(data).forEach(emp => {
-    const empLogs = data.logs.filter(l => l && l.empId === emp.id && l.date === dateVal);
-    const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && (l.date === dateVal || l.date === shiftDayStr(new Date(dateVal + 'T12:00:00+03:00').getTime())));
+    const empLogs = gateByEmp.get(emp.id) || [];
+    const empZoneLogs = zoneByEmp.get(emp.id) || [];
     let totalMs = empLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
     totalMs += empZoneLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
+    let hasActualActivity = (empLogs.length > 0 || empZoneLogs.length > 0);
+    let hasAssignedOnly = false;
     const gatesDetails = empLogs.map(l => {
       const dur = Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0));
       gateDetailRows.push([
@@ -1666,9 +2328,10 @@ function exportReportExcel() {
       ]);
       return formatZoneDetailText(l.zone, l.shift, l.startTime, l.endTime, false);
     });
-    if (isCurrentDay && emp.currentGate && emp.shiftStart) {
-      const dur = Math.max(0, Date.now() - emp.shiftStart);
+    if (emp.currentGate && emp.shiftStart && shiftDayStr(emp.shiftStart) === dateVal) {
+      const dur = Math.max(0, nowMs - emp.shiftStart);
       totalMs += dur;
+      hasActualActivity = true;
       gateDetailRows.push([
         emp.name, emp.code, emp.category, emp.currentGate,
         emp.currentAirline || '-', emp.currentDestination || '-',
@@ -1677,22 +2340,24 @@ function exportReportExcel() {
       ]);
       gatesDetails.push(formatGateDetailText(emp.currentGate, emp.shiftStart, null, emp.currentAirline, emp.currentDestination, true));
     }
-    if (isCurrentDay && emp.assignedZone) {
-      if (emp.zoneActiveStart) {
-        const dur = Math.max(0, Date.now() - emp.zoneActiveStart);
+    if (emp.assignedZone) {
+      if (emp.zoneActiveStart && shiftDayStr(emp.zoneActiveStart) === dateVal) {
+        const dur = Math.max(0, nowMs - emp.zoneActiveStart);
         totalMs += dur;
+        hasActualActivity = true;
         zoneDetailRows.push([
           emp.name, emp.code, emp.category, emp.assignedZone, emp.assignedShift || '-',
           formatClockTime(emp.zoneActiveStart), 'جاري',
           Number(formatHoursDecimal(dur))
         ]);
         zoneList.push(formatZoneDetailText(emp.assignedZone, emp.assignedShift, emp.zoneActiveStart, null, true));
-      } else if (zoneList.length === 0) {
-        zoneList.push(`${emp.assignedZone}${emp.assignedShift && emp.assignedShift !== 'مباشر' ? ' (' + emp.assignedShift + ')' : ''}`);
+      } else if (!emp.zoneActiveStart && emp.assignedDate === dateVal && zoneList.length === 0) {
+        zoneList.push(`${emp.assignedZone}${emp.assignedShift && emp.assignedShift !== 'مباشر' ? ' (' + emp.assignedShift + ')' : ''} (لم يباشر)`);
+        hasAssignedOnly = true;
       }
     }
-    const absStatus = getAbsenceForDate(data, emp, dateVal);
-    const dutyStatus = absStatus ? absStatus : ((gatesDetails.length > 0 || zoneList.length > 0) ? 'مناوب' : '-');
+    const absStatus = getAbsenceForDate(data, emp, dateVal, absByEmp);
+    const dutyStatus = absStatus ? absStatus : (hasActualActivity ? 'مناوب' : (hasAssignedOnly ? 'مكلّف (لم يباشر)' : '-'));
     rows.push([
       emp.name,
       emp.code,
@@ -1708,6 +2373,10 @@ function exportReportExcel() {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   const wsGates = XLSX.utils.aoa_to_sheet(gateDetailRows);
   const wsZones = XLSX.utils.aoa_to_sheet(zoneDetailRows);
+  ws['!views'] = [{ RTL: true }];
+  wsGates['!views'] = [{ RTL: true }];
+  wsZones['!views'] = [{ RTL: true }];
+  ws['!cols'] = [{ wch: 24 }, { wch: 10 }, { wch: 16 }, { wch: 12 }, { wch: 16 }, { wch: 42 }, { wch: 36 }, { wch: 16 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'تقرير التفتيش');
   XLSX.utils.book_append_sheet(wb, wsGates, 'تفاصيل البوابات');
@@ -1715,60 +2384,78 @@ function exportReportExcel() {
   XLSX.writeFile(wb, `تقرير_التفتيش_${dateVal}.xlsx`);
 }
 
-function printCategoryWorkflowReport() {
-  const data = loadData();
+async function printCategoryWorkflowReport() {
   const dateVal = document.getElementById('reportDate').value || shiftDayStr();
+  // Open print window synchronously before any await so browser popup blockers allow it
+  const win = window.open('', '_blank');
+  if (!win) {
+    alert('يرجى السماح بالنوافذ المنبثقة للطباعة.');
+    return;
+  }
+  if (!isLiveShiftDate(dateVal) && !remoteReportCache.has(dateVal) && navigator.onLine) {
+    win.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /></head><body style="font-family:Tahoma,Arial,sans-serif;text-align:center;padding:40px;">جاري تحميل بيانات التقرير من السحابة...</body></html>');
+    await fetchReportDayFromSupabase(dateVal);
+  }
+  const data = loadData();
+  const dayData = getMergedLogsForDate(data, dateVal);
+  const { gateByEmp, zoneByEmp, absByEmp } = buildReportIndex(dayData);
   const catFilter = document.getElementById('reportCategory').value || 'ALL';
   const catTitle = catFilter === 'ALL' ? 'جميع الفئات' : catFilter;
-  const isCurrentDay = (dateVal === todayStr() || dateVal === shiftDayStr());
+  const scheduledCat = getScheduledCategoryForShiftDay(dateVal, data.categories);
   const emps = getFilteredReportEmployees(data);
-  const empById = {};
-  emps.forEach(e => { empById[e.id] = e; });
+  const nowMs = Date.now();
 
   const leaves = [];
   const absences = [];
   const missions = [];
-  const flightRows = [];
+  const rawFlightRows = [];
   const zoneRows = [];
   let grandTotalMs = 0;
+  const cleanFlightField = (v) => {
+    const s = String(v || '').trim();
+    return s === '-' ? '' : s;
+  };
 
   emps.forEach(emp => {
-    const abs = getAbsenceForDate(data, emp, dateVal);
+    const abs = getAbsenceForDate(data, emp, dateVal, absByEmp);
     if (abs === 'إجازة') leaves.push(emp.name);
     else if (abs === 'غياب') absences.push(emp.name);
     else if (abs === 'مهمة') missions.push(emp.name);
 
-    const empLogs = data.logs.filter(l => l && l.empId === emp.id && l.date === dateVal);
+    const empLogs = gateByEmp.get(emp.id) || [];
     empLogs.forEach(l => {
-      const dur = Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0));
+      const startTs = Number(l.startTime) || 0;
+      const endTs = Number(l.endTime) || 0;
+      const dur = Math.max(0, endTs - startTs);
       grandTotalMs += dur;
-      flightRows.push({
-        figh: l.airline || '-',
-        to: l.destination || '-',
+      rawFlightRows.push({
+        figh: cleanFlightField(l.airline),
+        to: cleanFlightField(l.destination),
         g: l.gate,
         empName: emp.name,
-        t1: formatClockTime(l.startTime),
-        t2: formatClockTime(l.endTime),
-        startTs: Number(l.startTime) || 0,
-        notes: `${formatHoursDecimal(dur)} ساعة`
+        startTs,
+        endTs,
+        isActive: false,
+        durMs: dur
       });
     });
-    if (isCurrentDay && emp.currentGate && emp.shiftStart) {
-      const dur = Math.max(0, Date.now() - emp.shiftStart);
+    if (emp.currentGate && emp.shiftStart && shiftDayStr(emp.shiftStart) === dateVal) {
+      const startTs = Number(emp.shiftStart) || 0;
+      const dur = Math.max(0, nowMs - startTs);
       grandTotalMs += dur;
-      flightRows.push({
-        figh: emp.currentAirline || '-',
-        to: emp.currentDestination || '-',
+      rawFlightRows.push({
+        figh: cleanFlightField(emp.currentAirline),
+        to: cleanFlightField(emp.currentDestination),
         g: emp.currentGate,
         empName: emp.name,
-        t1: formatClockTime(emp.shiftStart),
-        t2: 'جاري',
-        startTs: Number(emp.shiftStart) || 0,
-        notes: `${formatHoursDecimal(dur)} ساعة (جاري)`
+        startTs,
+        endTs: 0,
+        isActive: true,
+        durMs: dur
       });
     }
 
-    const empZoneLogs = (data.zoneLogs || []).filter(l => l && l.empId === emp.id && (l.date === dateVal || l.date === shiftDayStr(new Date(dateVal + 'T12:00:00+03:00').getTime())));
+    const empZoneLogs = zoneByEmp.get(emp.id) || [];
     empZoneLogs.forEach(l => {
       const dur = Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0));
       grandTotalMs += dur;
@@ -1781,8 +2468,8 @@ function printCategoryWorkflowReport() {
         dur: formatHoursDecimal(dur)
       });
     });
-    if (isCurrentDay && emp.assignedZone && emp.zoneActiveStart) {
-      const dur = Math.max(0, Date.now() - emp.zoneActiveStart);
+    if (emp.assignedZone && emp.zoneActiveStart && shiftDayStr(emp.zoneActiveStart) === dateVal) {
+      const dur = Math.max(0, nowMs - emp.zoneActiveStart);
       grandTotalMs += dur;
       zoneRows.push({
         empName: emp.name,
@@ -1795,7 +2482,86 @@ function printCategoryWorkflowReport() {
     }
   });
 
-  flightRows.sort((a, b) => a.startTs - b.startTs);
+  // Group crew members working the same gate within a 15-minute start window onto one row
+  const GATE_CREW_WINDOW_MS = 15 * 60 * 1000;
+  const normFlightText = (v) => String(v || '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase();
+
+  rawFlightRows.sort((a, b) => a.startTs - b.startTs);
+  const groupedFlights = [];
+  rawFlightRows.forEach(r => {
+    const rFighNorm = normFlightText(r.figh);
+    const rToNorm = normFlightText(r.to);
+    const match = groupedFlights.find(grp => {
+      if (String(grp.g) !== String(r.g)) return false;
+      if (Math.abs(r.startTs - grp.minStartTs) > GATE_CREW_WINDOW_MS) return false;
+      if (!grp.isActive && grp.maxEndTs > 0 && r.startTs >= grp.maxEndTs) {
+        const fighConflict = rFighNorm && grp.fighNorms.size > 0 && !grp.fighNorms.has(rFighNorm);
+        const toConflict = rToNorm && grp.toNorms.size > 0 && !grp.toNorms.has(rToNorm);
+        if (fighConflict || toConflict) return false;
+      }
+      return true;
+    });
+
+    if (match) {
+      if (r.figh && !match.fighNorms.has(rFighNorm)) {
+        match.fighNorms.add(rFighNorm);
+        match.fighList.push(r.figh);
+      }
+      if (r.to && !match.toNorms.has(rToNorm)) {
+        match.toNorms.add(rToNorm);
+        match.toList.push(r.to);
+      }
+      if (r.empName && !match.empSet.has(r.empName)) {
+        match.empSet.add(r.empName);
+        match.empNames.push(r.empName);
+      }
+      if (r.startTs < match.minStartTs) match.minStartTs = r.startTs;
+      if (r.isActive) {
+        match.isActive = true;
+      } else if (r.endTs > match.maxEndTs) {
+        match.maxEndTs = r.endTs;
+      }
+    } else {
+      const fighNorms = new Set();
+      const toNorms = new Set();
+      if (rFighNorm) fighNorms.add(rFighNorm);
+      if (rToNorm) toNorms.add(rToNorm);
+      groupedFlights.push({
+        g: r.g,
+        fighList: r.figh ? [r.figh] : [],
+        fighNorms,
+        toList: r.to ? [r.to] : [],
+        toNorms,
+        empNames: r.empName ? [r.empName] : [],
+        empSet: new Set(r.empName ? [r.empName] : []),
+        minStartTs: r.startTs,
+        maxEndTs: r.isActive ? 0 : r.endTs,
+        isActive: !!r.isActive
+      });
+    }
+  });
+
+  const flightRows = groupedFlights.map(grp => {
+    const endRef = grp.isActive ? nowMs : (grp.maxEndTs || grp.minStartTs);
+    const spanMs = Math.max(0, endRef - grp.minStartTs);
+    const crewCount = grp.empNames.length;
+    const statusParts = [];
+    if (grp.isActive) statusParts.push('جاري');
+    if (crewCount > 1) statusParts.push(`طاقم: ${crewCount}`);
+    return {
+      figh: grp.fighList.length ? grp.fighList.join(' / ') : '-',
+      to: grp.toList.length ? grp.toList.join(' / ') : '-',
+      g: grp.g,
+      empName: grp.empNames.join('، '),
+      t1: formatClockTime(grp.minStartTs),
+      t2: grp.isActive ? 'جاري' : formatClockTime(grp.maxEndTs),
+      startTs: grp.minStartTs,
+      notes: statusParts.length
+        ? `${formatHoursDecimal(spanMs)} ساعة (${statusParts.join(' - ')})`
+        : `${formatHoursDecimal(spanMs)} ساعة`
+    };
+  });
+
   const minRows = Math.max(flightRows.length, 12);
   let flightsHtml = '';
   for (let i = 0; i < minRows; i++) {
@@ -1833,11 +2599,7 @@ function printCategoryWorkflowReport() {
       </tr>`).join('')
     : '<tr><td colspan="7" style="text-align:center; color:#64748b;">لا توجد حركات مناطق مسجلة لهذا اليوم</td></tr>';
 
-  const win = window.open('', '_blank');
-  if (!win) {
-    alert('يرجى السماح بالنوافذ المنبثقة للطباعة.');
-    return;
-  }
+  win.document.open();
   win.document.write(`<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1862,7 +2624,7 @@ function printCategoryWorkflowReport() {
 <body>
   <div class="hdr">
     <h2>تقرير سير العمل اليومي — مطار دمشق الدولي</h2>
-    <div><strong>الفئة:</strong> ${escapeHtml(catTitle)} | <strong>التاريخ:</strong> ${escapeHtml(dateVal)}</div>
+    <div><strong>الفئة:</strong> ${escapeHtml(catTitle)}${scheduledCat ? ` | <strong>المناوبة المجدولة:</strong> ${escapeHtml(scheduledCat)}` : ''} | <strong>دورة اليوم (08:30):</strong> ${escapeHtml(dateVal)}</div>
   </div>
 
   <div class="layout">
@@ -1874,7 +2636,7 @@ function printCategoryWorkflowReport() {
             <th>FIGH (الشركة)</th>
             <th>TO (الوجهة)</th>
             <th style="width:45px;">G</th>
-            <th>LUGGAGE / الموظف</th>
+            <th>LUGGAGE / الموظفين</th>
             <th style="width:58px;">T1</th>
             <th style="width:58px;">T2</th>
             <th>الملاحظات</th>
@@ -1916,7 +2678,7 @@ function printCategoryWorkflowReport() {
   </table>
 
   <div class="total-bar">
-    <span>إجمالي حركات البوابات: ${flightRows.length} | إجمالي حركات المناطق: ${zoneRows.length}</span>
+    <span>إجمالي رحلات البوابات: ${flightRows.length}${rawFlightRows.length !== flightRows.length ? ` (${rawFlightRows.length} حركة موظف)` : ''} | إجمالي حركات المناطق: ${zoneRows.length}</span>
     <span>إجمالي ساعات العمل الكلي لليوم: ${formatHoursDecimal(grandTotalMs)} ساعة</span>
   </div>
 
@@ -1953,8 +2715,45 @@ const OFFLINE_QUEUE_KEY = 'airport_inspection_v2_offline_queue';
 let isSyncing = false;
 let activeSyncPromise = null;
 let realtimePollTimer = null;
+let localWriteEpoch = 0;
+let lastSyncErrorMsg = '';
 
-function updateNetStatusBadge() {}
+function updateNetStatusBadge() {
+  try {
+    let el = document.getElementById('syncStatusToast');
+    const qLen = getOfflineQueue().length;
+    const offline = !navigator.onLine;
+    if (!offline && qLen === 0 && !lastSyncErrorMsg) {
+      if (el) el.style.display = 'none';
+      return;
+    }
+    if (!el && document.body) {
+      el = document.createElement('div');
+      el.id = 'syncStatusToast';
+      el.className = 'no-print';
+      el.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:99999;padding:7px 12px;border-radius:6px;font-size:12px;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,0.2);max-width:340px;direction:rtl;';
+      document.body.appendChild(el);
+    }
+    if (!el) return;
+    el.style.display = 'block';
+    if (offline) {
+      el.style.background = '#fef9c3';
+      el.style.color = '#854d0e';
+      el.style.border = '1px solid #eab308';
+      el.textContent = qLen > 0 ? `غير متصل — بانتظار المزامنة (${qLen})` : 'غير متصل بالإنترنت (وضع أوفلاين)';
+    } else if (lastSyncErrorMsg) {
+      el.style.background = '#fee2e2';
+      el.style.color = '#991b1b';
+      el.style.border = '1px solid #ef4444';
+      el.textContent = `تنبيه مزامنة: ${lastSyncErrorMsg}`;
+    } else {
+      el.style.background = '#e0f2fe';
+      el.style.color = '#075985';
+      el.style.border = '1px solid #0284c7';
+      el.textContent = isSyncing ? `جاري مزامنة (${qLen})...` : `عمليات معلقة للمزامنة (${qLen})`;
+    }
+  } catch (e) {}
+}
 
 function getOfflineQueue() {
   try {
@@ -1969,35 +2768,145 @@ function getOfflineQueue() {
 function saveOfflineQueue(arr) {
   try {
     localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(arr));
-  } catch (e) {}
+  } catch (e) {
+    console.warn('Offline queue save warning:', e && e.message);
+  }
   updateNetStatusBadge();
 }
 
-function enqueueOfflineOp(op) {
+function enqueueOfflineOps(ops) {
+  if (!Array.isArray(ops) || !ops.length) return;
   const q = getOfflineQueue();
-  q.push(Object.assign({ opId: 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), ts: Date.now() }, op));
+  const baseTs = Date.now();
+  ops.forEach((op, idx) => {
+    q.push(Object.assign({ opId: 'op_' + baseTs + '_' + idx + '_' + Math.random().toString(36).slice(2, 7), ts: baseTs }, op));
+  });
   saveOfflineQueue(q);
 }
 
+function enqueueOfflineOp(op) {
+  enqueueOfflineOps([op]);
+}
+
+const AUTH_SESSION_KEY = 'airport_as_master_auth';
+let refreshAuthPromise = null;
+
+function getAuthSession() {
+  try {
+    const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveAuthSession(sess) {
+  try {
+    if (sess && sess.access_token) {
+      sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({
+        access_token: sess.access_token,
+        refresh_token: sess.refresh_token || '',
+        expires_at: Number(sess.expires_at) || 0,
+        role: sess.role || 'master'
+      }));
+    }
+  } catch (e) {}
+}
+
+function clearAuthSession() {
+  try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (e) {}
+}
+
+function getActiveAuthToken() {
+  const s = getAuthSession();
+  return (s && s.access_token) ? s.access_token : '';
+}
+
+async function callAsLogin(payload) {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/as-login`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_KEY
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Auth HTTP ${res.status}`);
+  }
+  return data;
+}
+
+async function ensureFreshAuthToken(force = false) {
+  const s = getAuthSession();
+  if (!s || !s.refresh_token) return false;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!force && s.expires_at && (s.expires_at - nowSec) > 120) return true;
+  if (refreshAuthPromise) return refreshAuthPromise;
+  refreshAuthPromise = (async () => {
+    try {
+      const refreshed = await callAsLogin({ mode: 'refresh', refresh_token: s.refresh_token });
+      if (refreshed && refreshed.access_token) {
+        saveAuthSession(refreshed);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    } finally {
+      refreshAuthPromise = null;
+    }
+  })();
+  return refreshAuthPromise;
+}
+
 function sbHeaders(prefer = 'return=representation') {
+  const token = getActiveAuthToken() || SUPABASE_KEY;
   return {
     'Content-Type': 'application/json',
     'apikey': SUPABASE_KEY,
-    'Authorization': 'Bearer ' + SUPABASE_KEY,
+    'Authorization': 'Bearer ' + token,
     'Prefer': prefer
   };
 }
 
-async function sbRest(path, method = 'GET', body = null, prefer = '') {
-  const opts = { method, headers: sbHeaders(prefer) };
+async function sbRest(path, method = 'GET', body = null, prefer = '', extraHeaders = null, _retried = false) {
+  await ensureFreshAuthToken(false);
+  const headers = Object.assign(sbHeaders(prefer), extraHeaders || {});
+  const opts = { method, headers };
   if (body !== null) opts.body = JSON.stringify(body);
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, opts);
+  if (res.status === 401 && !_retried) {
+    const ok = await ensureFreshAuthToken(true);
+    if (ok) return sbRest(path, method, body, prefer, extraHeaders, true);
+  }
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
     throw new Error(`Supabase HTTP ${res.status}: ${txt}`);
   }
   const text = await res.text();
   return text ? JSON.parse(text) : null;
+}
+
+async function sbFetchAllRows(basePath, pageSize = 1000, maxPages = 20) {
+  const all = [];
+  for (let page = 0; page < maxPages; page++) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    const rows = await sbRest(basePath, 'GET', null, '', { 'Range-Unit': 'items', 'Range': `${from}-${to}` });
+    if (!Array.isArray(rows) || rows.length === 0) break;
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+  return all;
+}
+
+function getActiveLogDateFilter() {
+  const sd = shiftDayStr();
+  const td = todayStr();
+  if (sd === td) return `log_date=eq.${encodeURIComponent(sd)}`;
+  return `log_date=in.(${encodeURIComponent(sd)},${encodeURIComponent(td)})`;
 }
 
 function mapEmpToDb(emp) {
@@ -2047,8 +2956,31 @@ function mapEmpFromDb(row) {
   };
 }
 
+async function upsertEmployeesSafe(payloads, forceTwoPhase = false) {
+  if (!payloads.length) return;
+  if (!forceTwoPhase) {
+    try {
+      await sbRest('employees?on_conflict=id', 'POST', payloads, 'resolution=merge-duplicates,return=minimal');
+      return;
+    } catch (err) {
+      const msg = String(err && err.message || '');
+      if (!(/Supabase HTTP 409/.test(msg) && /employees_code_key|23505/.test(msg))) {
+        throw err;
+      }
+    }
+  }
+  // Two-phase temp code assignment to allow safe bulk renumbering / code swaps
+  const tmpPayloads = payloads.map(p => Object.assign({}, p, { code: '__tmp_' + p.id }));
+  for (let i = 0; i < tmpPayloads.length; i += 50) {
+    await sbRest('employees?on_conflict=id', 'POST', tmpPayloads.slice(i, i + 50), 'resolution=merge-duplicates,return=minimal');
+  }
+  for (let i = 0; i < payloads.length; i += 50) {
+    await sbRest('employees?on_conflict=id', 'POST', payloads.slice(i, i + 50), 'resolution=merge-duplicates,return=minimal');
+  }
+}
+
 async function pushFullSnapshotToSupabase(data) {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine) throw new Error('لا يوجد اتصال بالإنترنت');
   try {
     await sbRest('app_settings?on_conflict=id', 'POST', {
       id: 'main',
@@ -2066,87 +2998,109 @@ async function pushFullSnapshotToSupabase(data) {
 
     if (Array.isArray(data.zones) && data.zones.length) {
       const zPayloads = data.zones.map(z => ({ id: z.id, name: z.name, qr_code: z.qrCode, show_in_portal: !!z.showInPortal }));
-      try {
-        await sbRest('zones?on_conflict=id', 'POST', zPayloads, 'resolution=merge-duplicates,return=minimal');
-      } catch (colErr) {
-        if (/400/.test(String(colErr && colErr.message || ''))) {
-          const zFb = zPayloads.map(p => ({ id: p.id, name: p.name, qr_code: p.qr_code }));
-          await sbRest('zones?on_conflict=id', 'POST', zFb, 'resolution=merge-duplicates,return=minimal');
-        } else { throw colErr; }
-      }
+      await sbRest('zones?on_conflict=id', 'POST', zPayloads, 'resolution=merge-duplicates,return=minimal');
     }
 
     if (Array.isArray(data.employees) && data.employees.length) {
-      for (let i = 0; i < data.employees.length; i += 50) {
-        const batch = data.employees.slice(i, i + 50).map(mapEmpToDb);
-        try {
-          await sbRest('employees?on_conflict=id', 'POST', batch, 'resolution=merge-duplicates,return=minimal');
-        } catch (colErr) {
-          if (/400/.test(String(colErr && colErr.message || ''))) {
-            const fb = batch.map(p => {
-              const c = Object.assign({}, p);
-              delete c.current_airline;
-              delete c.current_destination;
-              return c;
-            });
-            await sbRest('employees?on_conflict=id', 'POST', fb, 'resolution=merge-duplicates,return=minimal');
-          } else { throw colErr; }
+      const allEmpPayloads = data.employees.map(mapEmpToDb);
+      try {
+        for (let i = 0; i < allEmpPayloads.length; i += 50) {
+          await sbRest('employees?on_conflict=id', 'POST', allEmpPayloads.slice(i, i + 50), 'resolution=merge-duplicates,return=minimal');
+        }
+      } catch (empErr) {
+        if (/Supabase HTTP 409/.test(String(empErr && empErr.message || ''))) {
+          await upsertEmployeesSafe(allEmpPayloads, true);
+        } else {
+          throw empErr;
         }
       }
     }
 
     if (Array.isArray(data.logs) && data.logs.length) {
-      await sbRest('gate_logs?on_conflict=id', 'POST',
-        data.logs.map(l => ({
-          id: l.id,
-          emp_id: l.empId,
-          gate: Number(l.gate),
-          start_time: Number(l.startTime),
-          end_time: Number(l.endTime),
-          log_date: l.date
-        })),
-        'resolution=ignore-duplicates,return=minimal'
-      );
+      const logPayloads = data.logs.map(l => ({
+        id: l.id,
+        emp_id: l.empId,
+        gate: Number(l.gate),
+        start_time: Number(l.startTime),
+        end_time: Number(l.endTime),
+        log_date: l.date,
+        airline: String(l.airline || ''),
+        destination: String(l.destination || '')
+      }));
+      for (let i = 0; i < logPayloads.length; i += 100) {
+        await sbRest('gate_logs?on_conflict=id', 'POST', logPayloads.slice(i, i + 100), 'resolution=ignore-duplicates,return=minimal');
+      }
     }
 
     if (Array.isArray(data.zoneLogs) && data.zoneLogs.length) {
-      await sbRest('zone_logs?on_conflict=id', 'POST',
-        data.zoneLogs.map(l => ({
-          id: l.id,
-          emp_id: l.empId,
-          zone: l.zone,
-          shift: l.shift || '',
-          start_time: Number(l.startTime),
-          end_time: Number(l.endTime),
-          log_date: l.date
-        })),
-        'resolution=ignore-duplicates,return=minimal'
-      );
+      const zLogPayloads = data.zoneLogs.map(l => ({
+        id: l.id,
+        emp_id: l.empId,
+        zone: l.zone,
+        shift: l.shift || '',
+        start_time: Number(l.startTime),
+        end_time: Number(l.endTime),
+        log_date: l.date
+      }));
+      for (let i = 0; i < zLogPayloads.length; i += 100) {
+        await sbRest('zone_logs?on_conflict=id', 'POST', zLogPayloads.slice(i, i + 100), 'resolution=ignore-duplicates,return=minimal');
+      }
     }
+
+    if (Array.isArray(data.absenceLogs) && data.absenceLogs.length) {
+      const absPayloads = data.absenceLogs.map(a => ({
+        emp_id: a.empId,
+        log_date: a.date,
+        status: a.status
+      }));
+      for (let i = 0; i < absPayloads.length; i += 100) {
+        await sbRest('absence_logs?on_conflict=emp_id,log_date', 'POST', absPayloads.slice(i, i + 100), 'resolution=merge-duplicates,return=minimal');
+      }
+    }
+    lastSyncErrorMsg = '';
+    updateNetStatusBadge();
   } catch (e) {
-    console.warn('Supabase full push warning:', e.message);
+    lastSyncErrorMsg = 'تعذر رفع النسخة الكاملة للسحابة';
+    updateNetStatusBadge();
+    console.warn('Supabase full push warning:', e && e.message);
+    throw e;
+  }
+}
+
+function readLocalDataNoSave() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? normalizeData(JSON.parse(raw)) : getDefaultData();
+  } catch (e) {
+    return getDefaultData();
   }
 }
 
 async function pullFromSupabase() {
-  if (!navigator.onLine || isPulling || getOfflineQueue().length > 0) return null;
+  if (!navigator.onLine || isPulling || isSyncing || getOfflineQueue().length > 0) return null;
   isPulling = true;
+  const startEpoch = localWriteEpoch;
   try {
+    const dateFilter = getActiveLogDateFilter();
     const [settingsRows, catRows, zoneRows, empRows, gateRows, zoneLogRows, absRows] = await Promise.all([
       sbRest('app_settings?id=eq.main&select=*'),
       sbRest('categories?select=*'),
       sbRest('zones?select=*'),
-      sbRest('employees?select=*'),
-      sbRest('gate_logs?select=*'),
-      sbRest('zone_logs?select=*'),
-      sbRest('absence_logs?select=*')
+      sbFetchAllRows('employees?select=*&order=id.asc'),
+      sbFetchAllRows(`gate_logs?${dateFilter}&select=*&order=start_time.asc`),
+      sbFetchAllRows(`zone_logs?${dateFilter}&select=*&order=start_time.asc`),
+      sbFetchAllRows(`absence_logs?${dateFilter}&select=*`)
     ]);
 
-    const localData = loadData();
+    if (localWriteEpoch !== startEpoch || getOfflineQueue().length > 0 || isSyncing) {
+      return null;
+    }
+
+    const localData = readLocalDataNoSave();
     const hasRemoteData = (empRows && empRows.length > 0) || (catRows && catRows.length > 0) || (zoneRows && zoneRows.length > 0);
 
     if (!hasRemoteData) {
-      await pushFullSnapshotToSupabase(localData);
+      try { await pushFullSnapshotToSupabase(localData); } catch (e) {}
       return null;
     }
 
@@ -2182,10 +3136,23 @@ async function pullFromSupabase() {
       }))
     });
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    if (localWriteEpoch !== startEpoch || getOfflineQueue().length > 0 || isSyncing) {
+      return null;
+    }
+
+    const nextRaw = JSON.stringify(merged);
+    const prevRaw = localStorage.getItem(STORAGE_KEY);
+    if (prevRaw === nextRaw) {
+      return null;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, nextRaw);
+    } catch (e) {
+      console.warn('localStorage pull write warning:', e && e.message);
+    }
     return merged;
   } catch (e) {
-    console.warn('Supabase pull warning:', e.message);
+    console.warn('Supabase pull warning:', e && e.message);
     return null;
   } finally {
     isPulling = false;
@@ -2193,7 +3160,10 @@ async function pullFromSupabase() {
 }
 
 async function flushOfflineQueue() {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine) {
+    updateNetStatusBadge();
+    return;
+  }
   if (isSyncing && activeSyncPromise) {
     return activeSyncPromise;
   }
@@ -2205,40 +3175,41 @@ async function flushOfflineQueue() {
   isSyncing = true;
   updateNetStatusBadge();
   activeSyncPromise = (async () => {
-  const remaining = [];
-  const empUpsertOps = q.filter(op => op && op.type === 'upsert_employee' && op.emp);
-  const otherOps = q.filter(op => !op || op.type !== 'upsert_employee');
+    const processedIds = new Set(q.map(op => op && op.opId).filter(Boolean));
+    const remaining = [];
+    let batchErrorMsg = '';
 
-  // Batch upload employees in chunks of 50 instead of 1-by-1
-  for (let i = 0; i < empUpsertOps.length; i += 50) {
-    const chunkOps = empUpsertOps.slice(i, i + 50);
-    const payloads = chunkOps.map(op => mapEmpToDb(op.emp));
-    try {
-      await sbRest('employees?on_conflict=id', 'POST', payloads, 'resolution=merge-duplicates,return=minimal');
-    } catch (colErr) {
-      const errMsg = String(colErr && colErr.message || '');
-      if (/400/.test(errMsg)) {
-        const fallbackPayloads = payloads.map(p => {
-          const copy = Object.assign({}, p);
-          delete copy.current_airline;
-          delete copy.current_destination;
-          return copy;
-        });
-        try {
-          await sbRest('employees?on_conflict=id', 'POST', fallbackPayloads, 'resolution=merge-duplicates,return=minimal');
-        } catch (e2) {
-          if (!/Supabase HTTP 4(?!29)\d\d/.test(String(e2 && e2.message || ''))) {
-            remaining.push(...chunkOps);
-          }
-        }
-      } else if (!/Supabase HTTP 4(?!29)\d\d/.test(errMsg)) {
-        remaining.push(...chunkOps);
+    // 1. Deduplicate employee ops: track latest state per emp.id and drop upserts superseded by delete_employee
+    const latestEmpState = new Map(); // id -> { kind: 'upsert'|'delete', op }
+    const preOps = [];
+    const postOps = [];
+    const deleteEmpOps = [];
+
+    for (const op of q) {
+      if (!op || !op.type) continue;
+      if (op.type === 'upsert_employee' && op.emp && op.emp.id) {
+        latestEmpState.set(String(op.emp.id), { kind: 'upsert', op });
+      } else if (op.type === 'delete_employee' && op.id) {
+        latestEmpState.set(String(op.id), { kind: 'delete', op });
+      } else if (['add_category', 'delete_category', 'add_zone', 'delete_zone'].includes(op.type)) {
+        preOps.push(op);
+      } else {
+        postOps.push(op);
       }
     }
-  }
 
-  for (const op of otherOps) {
-    try {
+    const dedupedEmpUpserts = [];
+    latestEmpState.forEach(entry => {
+      if (entry.kind === 'delete') deleteEmpOps.push(entry.op);
+      else if (entry.kind === 'upsert') dedupedEmpUpserts.push(entry.op);
+    });
+
+    const isRetryableError = (err) => {
+      const msg = String(err && err.message || '');
+      return !/Supabase HTTP 4(?!29)\d\d/.test(msg);
+    };
+
+    const runSingleOp = async (op) => {
       if (op.type === 'delete_employee') {
         await sbRest(`employees?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_category') {
@@ -2247,18 +3218,11 @@ async function flushOfflineQueue() {
         await sbRest(`categories?name=eq.${encodeURIComponent(op.name)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_zone') {
         const zonePayload = { id: op.zone.id, name: op.zone.name, qr_code: op.zone.qrCode, show_in_portal: !!op.zone.showInPortal };
-        try {
-          await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
-        } catch (colErr) {
-          if (/400/.test(String(colErr && colErr.message || ''))) {
-            delete zonePayload.show_in_portal;
-            await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
-          } else { throw colErr; }
-        }
+        await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
       } else if (op.type === 'delete_zone') {
         await sbRest(`zones?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'insert_gate_log') {
-        const gatePayload = {
+        await sbRest('gate_logs?on_conflict=id', 'POST', {
           id: op.log.id,
           emp_id: op.log.empId,
           gate: Number(op.log.gate),
@@ -2267,16 +3231,7 @@ async function flushOfflineQueue() {
           log_date: op.log.date,
           airline: String(op.log.airline || ''),
           destination: String(op.log.destination || '')
-        };
-        try {
-          await sbRest('gate_logs?on_conflict=id', 'POST', gatePayload, 'resolution=ignore-duplicates,return=minimal');
-        } catch (colErr) {
-          if (/400/.test(String(colErr && colErr.message || ''))) {
-            delete gatePayload.airline;
-            delete gatePayload.destination;
-            await sbRest('gate_logs?on_conflict=id', 'POST', gatePayload, 'resolution=ignore-duplicates,return=minimal');
-          } else { throw colErr; }
-        }
+        }, 'resolution=ignore-duplicates,return=minimal');
       } else if (op.type === 'insert_zone_log') {
         await sbRest('zone_logs?on_conflict=id', 'POST', {
           id: op.log.id,
@@ -2303,21 +3258,104 @@ async function flushOfflineQueue() {
           updated_at: new Date().toISOString()
         }, 'resolution=merge-duplicates,return=minimal');
       }
-    } catch (e) {
-      const msg = String(e && e.message || '');
-      if (!/Supabase HTTP 4(?!29)\d\d/.test(msg)) {
-        remaining.push(op);
+    };
+
+    // 2. Run deletes and metadata ops first so freed codes/FKs don't collide
+    for (const op of [...deleteEmpOps, ...preOps]) {
+      try {
+        await runSingleOp(op);
+      } catch (e) {
+        console.warn('Sync op error:', op.type, e && e.message);
+        if (isRetryableError(e)) {
+          remaining.push(op);
+          batchErrorMsg = 'فشل مؤقت بالمزامنة، سيتم إعادة المحاولة';
+        } else {
+          batchErrorMsg = 'تم رفض عملية غير صالحة من السحابة (' + op.type + ')';
+        }
       }
     }
-  }
-  saveOfflineQueue(remaining);
-  isSyncing = false;
-  activeSyncPromise = null;
-  updateNetStatusBadge();
-  if (remaining.length === 0) {
-    await pullFromSupabase();
-    if (typeof refreshUIOnRemoteUpdate === 'function') refreshUIOnRemoteUpdate();
-  }
+
+    // 3. Batch upload deduplicated employees (with safe 2-phase 409 recovery)
+    if (dedupedEmpUpserts.length > 0) {
+      const allPayloads = dedupedEmpUpserts.map(op => mapEmpToDb(op.emp));
+      let hitCodeConflict = false;
+      for (let i = 0; i < dedupedEmpUpserts.length; i += 50) {
+        const chunkOps = dedupedEmpUpserts.slice(i, i + 50);
+        const chunkPayloads = allPayloads.slice(i, i + 50);
+        try {
+          await sbRest('employees?on_conflict=id', 'POST', chunkPayloads, 'resolution=merge-duplicates,return=minimal');
+        } catch (err) {
+          const msg = String(err && err.message || '');
+          if (/Supabase HTTP 409/.test(msg) && /employees_code_key|23505/.test(msg)) {
+            hitCodeConflict = true;
+            break;
+          } else if (isRetryableError(err)) {
+            remaining.push(...chunkOps);
+            batchErrorMsg = 'تعذر رفع بعض الموظفين، سيتم إعادة المحاولة';
+          } else {
+            // Retry individually so one invalid row does not drop 49 valid rows
+            for (const singleOp of chunkOps) {
+              try {
+                await sbRest('employees?on_conflict=id', 'POST', [mapEmpToDb(singleOp.emp)], 'resolution=merge-duplicates,return=minimal');
+              } catch (se) {
+                console.warn('Single employee sync error:', singleOp.emp && singleOp.emp.id, se && se.message);
+                if (isRetryableError(se)) remaining.push(singleOp);
+                else batchErrorMsg = 'تعارض في بيانات موظف (' + (singleOp.emp && singleOp.emp.name || '') + ')';
+              }
+            }
+          }
+        }
+      }
+
+      if (hitCodeConflict) {
+        try {
+          await upsertEmployeesSafe(allPayloads, true);
+        } catch (conflictErr) {
+          console.warn('2-phase code upsert fallback:', conflictErr && conflictErr.message);
+          for (const singleOp of dedupedEmpUpserts) {
+            try {
+              await sbRest('employees?on_conflict=id', 'POST', [mapEmpToDb(singleOp.emp)], 'resolution=merge-duplicates,return=minimal');
+            } catch (se) {
+              if (isRetryableError(se)) remaining.push(singleOp);
+              else batchErrorMsg = 'تعارض رمز دخول للموظف: ' + (singleOp.emp && singleOp.emp.name || '');
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Run logs & settings ops after employees exist in DB
+    for (const op of postOps) {
+      try {
+        await runSingleOp(op);
+      } catch (e) {
+        console.warn('Sync post-op error:', op.type, e && e.message);
+        if (isRetryableError(e)) {
+          remaining.push(op);
+          batchErrorMsg = 'فشل مؤقت برفع السجلات، سيتم إعادة المحاولة';
+        } else {
+          batchErrorMsg = 'تعذر حفظ سجل على السحابة (' + op.type + ')';
+        }
+      }
+    }
+
+    // 5. Merge any ops enqueued while this flush was in-flight (prevents C2 race condition)
+    const latestQueue = getOfflineQueue();
+    const newlyAdded = latestQueue.filter(op => op && !processedIds.has(op.opId));
+    const mergedRemaining = [...remaining, ...newlyAdded];
+    lastSyncErrorMsg = batchErrorMsg;
+    saveOfflineQueue(mergedRemaining);
+    isSyncing = false;
+    activeSyncPromise = null;
+    updateNetStatusBadge();
+
+    if (newlyAdded.length > 0 && navigator.onLine) {
+      return flushOfflineQueue();
+    }
+    if (mergedRemaining.length === 0) {
+      const pulled = await pullFromSupabase();
+      if (pulled && typeof refreshUIOnRemoteUpdate === 'function') refreshUIOnRemoteUpdate();
+    }
   })();
   return activeSyncPromise;
 }
@@ -2325,74 +3363,78 @@ async function flushOfflineQueue() {
 function syncDataToCloud(prevData, nextData) {
   const normPrev = normalizeData(prevData || {});
   const normNext = normalizeData(nextData || {});
+  const ops = [];
 
   if (normPrev.masterPassword !== normNext.masterPassword || normPrev.nextCode !== normNext.nextCode) {
-    enqueueOfflineOp({ type: 'update_settings', masterPassword: normNext.masterPassword, nextCode: normNext.nextCode });
+    ops.push({ type: 'update_settings', masterPassword: normNext.masterPassword, nextCode: normNext.nextCode });
   }
 
+  const prevCatSet = new Set(normPrev.categories || []);
+  const nextCatSet = new Set(normNext.categories || []);
   (normNext.categories || []).forEach(cat => {
-    if (!(normPrev.categories || []).includes(cat)) {
-      enqueueOfflineOp({ type: 'add_category', name: cat });
-    }
+    if (!prevCatSet.has(cat)) ops.push({ type: 'add_category', name: cat });
   });
   (normPrev.categories || []).forEach(pCat => {
-    if (!(normNext.categories || []).includes(pCat)) {
-      enqueueOfflineOp({ type: 'delete_category', name: pCat });
-    }
+    if (!nextCatSet.has(pCat)) ops.push({ type: 'delete_category', name: pCat });
   });
 
+  const prevZoneMap = new Map((normPrev.zones || []).map(z => [z.id, z]));
+  const nextZoneIds = new Set();
   (normNext.zones || []).forEach(z => {
-    const pZone = (normPrev.zones || []).find(pz => pz.id === z.id);
+    nextZoneIds.add(z.id);
+    const pZone = prevZoneMap.get(z.id);
     if (!pZone || JSON.stringify(pZone) !== JSON.stringify(z)) {
-      enqueueOfflineOp({ type: 'add_zone', zone: z });
+      ops.push({ type: 'add_zone', zone: z });
     }
   });
   (normPrev.zones || []).forEach(pz => {
-    if (!(normNext.zones || []).some(z => z.id === pz.id)) {
-      enqueueOfflineOp({ type: 'delete_zone', id: pz.id });
-    }
+    if (!nextZoneIds.has(pz.id)) ops.push({ type: 'delete_zone', id: pz.id });
   });
 
+  const prevEmpMap = new Map((normPrev.employees || []).map(e => [e.id, e]));
+  const nextEmpIds = new Set();
   (normNext.employees || []).forEach(emp => {
-    const pEmp = (normPrev.employees || []).find(pe => pe.id === emp.id);
+    nextEmpIds.add(emp.id);
+    const pEmp = prevEmpMap.get(emp.id);
     if (!pEmp || JSON.stringify(pEmp) !== JSON.stringify(emp)) {
-      enqueueOfflineOp({ type: 'upsert_employee', emp });
+      ops.push({ type: 'upsert_employee', emp });
     }
   });
   (normPrev.employees || []).forEach(pe => {
-    if (!(normNext.employees || []).some(e => e.id === pe.id)) {
-      enqueueOfflineOp({ type: 'delete_employee', id: pe.id });
-    }
+    if (!nextEmpIds.has(pe.id)) ops.push({ type: 'delete_employee', id: pe.id });
   });
 
+  const prevLogIds = new Set((normPrev.logs || []).map(l => l.id));
   (normNext.logs || []).forEach(log => {
-    if (!(normPrev.logs || []).some(pl => pl.id === log.id)) {
-      enqueueOfflineOp({ type: 'insert_gate_log', log });
-    }
+    if (!prevLogIds.has(log.id)) ops.push({ type: 'insert_gate_log', log });
   });
 
+  const prevZoneLogIds = new Set((normPrev.zoneLogs || []).map(l => l.id));
   (normNext.zoneLogs || []).forEach(zlog => {
-    if (!(normPrev.zoneLogs || []).some(pzl => pzl.id === zlog.id)) {
-      enqueueOfflineOp({ type: 'insert_zone_log', log: zlog });
-    }
+    if (!prevZoneLogIds.has(zlog.id)) ops.push({ type: 'insert_zone_log', log: zlog });
   });
 
+  const prevAbsMap = new Map((normPrev.absenceLogs || []).map(a => [`${a.empId}__${a.date}`, a.status]));
+  const nextAbsKeys = new Set();
   (normNext.absenceLogs || []).forEach(abs => {
-    const pAbs = (normPrev.absenceLogs || []).find(pa => pa.empId === abs.empId && pa.date === abs.date);
-    if (!pAbs || pAbs.status !== abs.status) {
-      enqueueOfflineOp({ type: 'upsert_absence', empId: abs.empId, date: abs.date, status: abs.status });
+    const k = `${abs.empId}__${abs.date}`;
+    nextAbsKeys.add(k);
+    if (prevAbsMap.get(k) !== abs.status) {
+      ops.push({ type: 'upsert_absence', empId: abs.empId, date: abs.date, status: abs.status });
     }
   });
   (normPrev.absenceLogs || []).forEach(pAbs => {
-    if (!(normNext.absenceLogs || []).some(abs => abs.empId === pAbs.empId && abs.date === pAbs.date)) {
-      enqueueOfflineOp({ type: 'clear_absence', empId: pAbs.empId, date: pAbs.date });
+    const k = `${pAbs.empId}__${pAbs.date}`;
+    if (!nextAbsKeys.has(k)) {
+      ops.push({ type: 'clear_absence', empId: pAbs.empId, date: pAbs.date });
     }
   });
 
-  flushOfflineQueue();
+  if (ops.length > 0) {
+    enqueueOfflineOps(ops);
+    flushOfflineQueue();
+  }
 }
-
-
 
 async function forcePushAllToCloud() {
   if (!navigator.onLine) {
@@ -2406,7 +3448,7 @@ async function forcePushAllToCloud() {
     saveOfflineQueue([]);
     alert(`تم رفع ${data.employees.length} موظف وجميع البيانات إلى السحابة بنجاح!`);
   } catch (e) {
-    alert('حدث خطأ أثناء الرفع للسحابة: ' + (e && e.message ? e.message : ''));
+    alert('حدث خطأ أثناء الرفع للسحابة (تم الاحتفاظ بطابور المزامنة دون فقدان): ' + (e && e.message ? e.message : ''));
   }
 }
 
@@ -2423,8 +3465,9 @@ async function forceCloudRefresh() {
       return;
     }
   }
+  remoteReportCache.clear();
   const updated = await pullFromSupabase();
-  if (updated && typeof refreshUIOnRemoteUpdate === 'function') {
+  if ((updated || activeTab === 'reports') && typeof refreshUIOnRemoteUpdate === 'function') {
     refreshUIOnRemoteUpdate();
   }
   alert('تم تحديث البيانات من السحابة بنجاح');
@@ -2446,19 +3489,30 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
 window.addEventListener('DOMContentLoaded', async () => {
   updateNetStatusBadge();
-  await flushOfflineQueue();
-  const pulled = await pullFromSupabase();
-  if (pulled && typeof refreshUIOnRemoteUpdate === 'function') {
-    refreshUIOnRemoteUpdate();
+  if (getActiveAuthToken()) {
+    await flushOfflineQueue();
+    const pulled = await pullFromSupabase();
+    if (pulled && typeof refreshUIOnRemoteUpdate === 'function') {
+      refreshUIOnRemoteUpdate();
+    }
   }
   realtimePollTimer = setInterval(async () => {
+    if (!isLoggedIn || document.hidden) return;
     if (navigator.onLine && getOfflineQueue().length === 0) {
       const updated = await pullFromSupabase();
       if (updated && typeof refreshUIOnRemoteUpdate === 'function') {
         refreshUIOnRemoteUpdate();
       }
     }
-  }, 5000);
+  }, 10000);
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && isLoggedIn && navigator.onLine && getOfflineQueue().length === 0) {
+      const updated = await pullFromSupabase();
+      if (updated && typeof refreshUIOnRemoteUpdate === 'function') {
+        refreshUIOnRemoteUpdate();
+      }
+    }
+  });
 });
 
 window.addEventListener('storage', () => {

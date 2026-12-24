@@ -1,6 +1,5 @@
-const CACHE_NAME = 'damascus-airport-as-v17';
+const CACHE_NAME = 'damascus-airport-as-v21';
 const ASSETS_TO_CACHE = [
-  './',
   './master.html',
   './staff.html',
   './manifest.json',
@@ -10,23 +9,21 @@ const ASSETS_TO_CACHE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE).catch((err) => {
-        console.warn('SW precache warning:', err);
-      });
-    })
+      return Promise.all(
+        ASSETS_TO_CACHE.map((url) =>
+          cache.add(url).catch((err) => console.warn('SW precache warning:', url, err))
+        )
+      );
+    }).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-      );
-    })
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -46,10 +43,14 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => {
-        return caches.match(event.request).then((cached) => {
+        return caches.match(event.request, { ignoreSearch: true }).then((cached) => {
           if (cached) return cached;
           if (event.request.mode === 'navigate') {
-            return caches.match('./staff.html') || caches.match('./master.html');
+            const preferred = url.includes('master.html') ? './master.html' : './staff.html';
+            return caches.match(preferred, { ignoreSearch: true })
+              .then((res) => res || caches.match('./staff.html', { ignoreSearch: true }))
+              .then((res) => res || caches.match('./master.html', { ignoreSearch: true }))
+              .then((res) => res || new Response('Offline', { status: 503, statusText: 'Service Unavailable' }));
           }
           return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
         });
