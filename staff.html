@@ -6,58 +6,160 @@
   <title>Damascus airport AS program - الموظفون ورؤساء الفئات</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    :root {
-      --primary: #054239;
-      --primary-hover: #002623;
-      --primary-soft: #E6F2F0;
-      --accent: #B9A779;
-      --accent-soft: #F3EFE6;
-      --bg: #F7F4F0;
-      --surface: #FFFFFF;
-      --surface-alt: #FAF8F5;
-      --border: #E4DDD2;
-      --border-strong: #D4C8B4;
-      --text: #161616;
-      --muted: #495760;
-      --danger: #B42318;
-      --danger-hover: #912018;
-      --success: #0F6A43;
-      --success-hover: #0A5233;
-      --busy-bg: #FDECEC;
-      --busy-border: #F2B6B8;
-      --busy-text: #9E1F24;
-      --avail-bg: #E8F5EE;
-      --avail-border: #9CD3B6;
-      --avail-text: #0F6A43;
-      --zone-bg: #E6F2F0;
-      --zone-border: #9AC7BF;
-      --zone-text: #054239;
-      --away-bg: #FDF6E4;
-      --away-border: #E6C98A;
-      --away-text: #8A6110;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --radius-pill: 999px;
-      --shadow-sm: 0 1px 2px rgba(5, 66, 57, 0.05), 0 2px 6px rgba(22, 22, 22, 0.04);
-      --shadow-md: 0 4px 14px rgba(5, 66, 57, 0.07), 0 10px 28px rgba(22, 22, 22, 0.05);
-      --shadow-modal: 0 22px 54px rgba(0, 38, 35, 0.28);
-      --font-sans: 'RB', 'Tajawal', 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
-    }
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --primary: #1e3a8a;
+  --primary-hover: #172554;
+  --busy-bg: #fee2e2;
+  --busy-border: #ef4444;
+  --busy-text: #991b1b;
+  --avail-bg: #dcfce7;
+  --avail-border: #22c55e;
+  --avail-text: #166534;
+  --away-bg: #fef9c3;
+  --away-border: #eab308;
+  --away-text: #854d0e;
+}
+* { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); direction: rtl; font-size: 14px; }
+header { background: var(--primary); color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0f172a; }
+header h1 { margin: 0; font-size: 17px; }
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.container { max-width: 1180px; margin: 18px auto; padding: 0 15px; }
+.card { background: var(--surface); border: 1px solid var(--border); padding: 16px; margin-bottom: 16px; }
+.card-title { font-size: 15px; font-weight: bold; margin: 0 0 12px 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.login-box { max-width: 400px; margin: 50px auto; background: var(--surface); border: 1px solid var(--border); padding: 24px; }
+.form-group { margin-bottom: 12px; }
+label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; }
+input[type="text"], input[type="password"], input[type="date"], select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); font-size: 14px; background: #fff; }
+input:focus, select:focus { outline: none; border-color: var(--primary); }
+button { padding: 8px 14px; border: 1px solid #94a3b8; background: #e2e8f0; color: var(--text); cursor: pointer; font-weight: bold; font-size: 13px; }
+button:hover { background: #cbd5e1; }
+button.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+button.btn-primary:hover { background: var(--primary-hover); }
+button.btn-danger { background: #dc2626; color: #fff; border-color: #b91c1c; }
+button.btn-danger:hover { background: #b91c1c; }
+button.btn-success { background: #16a34a; color: #fff; border-color: #15803d; }
+button.btn-success:hover { background: #15803d; }
+button.btn-warning { background: #eab308; color: #0f172a; border-color: #ca8a04; }
+button.btn-warning:hover { background: #ca8a04; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 2px solid var(--border); flex-wrap: wrap; }
+.tab-btn { padding: 9px 16px; border: 1px solid var(--border); border-bottom: none; background: #e2e8f0; }
+.tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.gates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.gate-btn { padding: 24px 10px; font-size: 22px; background: #fff; border: 2px solid var(--primary); color: var(--primary); text-align: center; }
+.gate-btn:hover:not(:disabled) { background: var(--primary); color: #fff; }
+.gate-btn.active-gate { background: var(--busy-bg); border-color: var(--busy-border); color: var(--busy-text); }
+.active-panel { background: var(--busy-bg); border: 2px solid var(--busy-border); padding: 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.away-alert { background: var(--away-bg); border: 2px solid var(--away-border); color: var(--away-text); padding: 16px; margin-bottom: 16px; font-weight: bold; font-size: 15px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: right; }
+th { background: #e2e8f0; font-weight: bold; }
+tr.row-busy { background: var(--busy-bg); color: var(--busy-text); }
+tr.row-avail { background: var(--avail-bg); color: var(--avail-text); }
+tr.row-away { background: var(--away-bg); color: var(--away-text); }
+.badge { padding: 3px 8px; font-weight: bold; font-size: 12px; display: inline-block; border: 1px solid currentColor; }
+.stats-bar { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.stat-box { border: 1px solid var(--border); background: #fff; padding: 10px 16px; min-width: 135px; }
+.stat-box strong { display: block; font-size: 18px; margin-top: 4px; }
+.row-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.error-msg { color: #dc2626; font-weight: bold; margin-top: 8px; font-size: 13px; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.modal { background: #fff; border: 1px solid var(--border); padding: 20px; width: 95%; max-width: 440px; }
+.hidden { display: none; }
+tr.row-zone { background: #e0f2fe; color: #075985; }
+.zone-panel { background: #eff6ff; border: 2px solid #1e3a8a; padding: 16px; margin-bottom: 16px; }
+.zone-panel h3 { margin: 0 0 8px 0; color: #1e3a8a; font-size: 16px; }
+.zone-locked-note { background: #f8fafc; border: 1px dashed #94a3b8; color: #475569; padding: 12px; text-align: center; font-weight: bold; }
+#qrReader { width: 100%; max-width: 340px; margin: 10px auto; }
 
-    * { box-sizing: border-box; font-family: var(--font-sans); }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      direction: rtl;
-      font-size: 14px;
-      line-height: 1.6;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .card { border: none; padding: 0; }
+}
 
+.lens-scanner-box {
+  margin-top: 14px;
+  background: #0f172a;
+  border: 2px solid #1e3a8a;
+  border-radius: 10px;
+  padding: 12px;
+  color: #fff;
+}
+.lens-scanner-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: bold;
+}
+.lens-viewfinder {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+  min-height: 210px;
+}
+.lens-viewfinder video {
+  display: block;
+  width: 100%;
+  max-height: 270px;
+  object-fit: cover;
+}
+.lens-reticle {
+  position: absolute;
+  inset: 18%;
+  border: 2px solid rgba(255, 255, 255, 0.78);
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.35);
+  pointer-events: none;
+}
+
+</style>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <style>
+    .app-logo-badge {
+      width: 42px;
+      height: 42px;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255,255,255,0.65);
+      flex-shrink: 0;
+    }
+    .app-logo-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .login-brand-logo {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 10px auto;
+    }
     body::before {
       content: "";
       position: fixed;
@@ -65,560 +167,22 @@
       background-image: url("./logo.png");
       background-repeat: no-repeat;
       background-position: center center;
-      background-size: min(46vw, 420px);
-      opacity: 0.04;
+      background-size: min(46vw, 440px);
+      opacity: 0.055;
       pointer-events: none;
       z-index: 0;
     }
-
-    header, .login-box, .container { position: relative; z-index: 1; }
-
-    header {
-      background: linear-gradient(135deg, var(--primary) 0%, #03332C 100%);
-      color: #fff;
-      padding: 12px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      border-bottom: 3px solid var(--accent);
-      box-shadow: 0 3px 14px rgba(0, 38, 35, 0.16);
-      position: sticky;
-      top: 0;
-      z-index: 40;
-    }
-    header h1 {
-      margin: 0;
-      font-size: 16.5px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      color: #fff;
-    }
-    .header-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .app-logo-badge {
-      width: 42px;
-      height: 42px;
-      background: #ffffff;
-      border-radius: 10px;
-      padding: 4px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1.5px solid var(--accent);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-      flex-shrink: 0;
-    }
-    .app-logo-badge img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .header-actions button {
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-      border: 1px solid rgba(185, 167, 121, 0.45);
-      min-height: 38px;
-      padding: 7px 13px;
-      font-size: 13px;
-    }
-    .header-actions button:hover {
-      background: rgba(185, 167, 121, 0.24);
-      border-color: var(--accent);
-    }
-    .header-actions button.btn-danger {
-      background: var(--danger);
-      border-color: rgba(255, 255, 255, 0.22);
-      color: #fff;
-    }
-    .header-actions button.btn-danger:hover { background: var(--danger-hover); }
-    #userBadge {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(185, 167, 121, 0.5);
-      color: #fff;
-      padding: 5px 12px;
-      border-radius: var(--radius-pill);
-      font-size: 12.5px;
-      margin-left: 4px !important;
-    }
-
-    .container { max-width: 1180px; margin: 20px auto; padding: 0 16px 28px; }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow-sm);
-    }
-    .card-title {
-      font-size: 15.5px;
-      font-weight: 700;
-      color: var(--primary);
-      margin: 0 0 14px 0;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .card-title::before {
-      content: "";
-      display: inline-block;
-      width: 4px;
-      height: 17px;
-      border-radius: 4px;
-      background: var(--accent);
-      margin-left: 8px;
-      vertical-align: middle;
-    }
-    .card-title:has(> span)::before { display: none; }
-    .card-title > span:first-child {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .card-title > span:first-child::before {
-      content: "";
-      display: inline-block;
-      width: 4px;
-      height: 17px;
-      border-radius: 4px;
-      background: var(--accent);
-      flex-shrink: 0;
-    }
-
-    .login-box {
-      max-width: 420px;
-      margin: 52px auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-top: 4px solid var(--primary);
-      border-radius: var(--radius-lg);
-      padding: 28px 24px;
-      box-shadow: var(--shadow-md);
-    }
-    .login-brand-logo {
-      width: 76px;
-      height: 76px;
-      object-fit: contain;
-      display: block;
-      margin: 0 auto 14px auto;
-    }
-
-    .form-group { margin-bottom: 14px; }
-    label {
-      display: block;
-      margin-bottom: 6px;
-      font-weight: 700;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    input[type="text"],
-    input[type="password"],
-    input[type="date"],
-    select {
-      width: 100%;
-      min-height: 42px;
-      padding: 9px 12px;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      font-size: 14px;
-      background: #fff;
-      color: var(--text);
-      transition: border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(5, 66, 57, 0.14);
-    }
-
-    button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 42px;
-      padding: 9px 16px;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      background: var(--surface-alt);
-      color: var(--text);
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 13.5px;
-      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
-    }
-    button:hover:not(:disabled) {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-    }
-    button:active:not(:disabled) { transform: translateY(1px); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    button.btn-primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-      box-shadow: 0 2px 6px rgba(5, 66, 57, 0.18);
-    }
-    button.btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
-      border-color: var(--primary-hover);
-    }
-    button.btn-danger {
-      background: var(--danger);
-      color: #fff;
-      border-color: var(--danger);
-    }
-    button.btn-danger:hover:not(:disabled) {
-      background: var(--danger-hover);
-      border-color: var(--danger-hover);
-    }
-    button.btn-success {
-      background: var(--success);
-      color: #fff;
-      border-color: var(--success);
-    }
-    button.btn-success:hover:not(:disabled) {
-      background: var(--success-hover);
-      border-color: var(--success-hover);
-    }
-    button.btn-warning {
-      background: var(--accent-soft);
-      color: #6B4E12;
-      border-color: var(--accent);
-    }
-    button.btn-warning:hover:not(:disabled) {
-      background: #E8DFC8;
-      border-color: #9E8B5B;
-    }
-
-    .tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 16px;
-      padding: 5px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-    }
-    .tab-btn {
-      flex: 1;
-      padding: 9px 14px;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--muted);
-      min-height: 40px;
-    }
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-      box-shadow: inset 0 -2px 0 var(--accent);
-    }
-
-    .gates-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
-      gap: 12px;
-    }
-    #quickZonesGrid {
-      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-    }
-    .gate-btn {
-      padding: 20px 12px;
-      min-height: 74px;
-      font-size: 22px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      background: var(--surface);
-      border: 1.5px solid var(--border-strong);
-      border-bottom: 3px solid var(--accent);
-      border-radius: var(--radius-md);
-      color: var(--primary);
-      text-align: center;
-      box-shadow: var(--shadow-sm);
-    }
-    #quickZonesGrid .gate-btn {
-      font-size: 15px;
-      padding: 15px 12px;
-      min-height: 58px;
-      border-right: 4px solid var(--primary);
-      border-bottom: 1.5px solid var(--accent);
-    }
-    .gate-btn:hover:not(:disabled) {
-      background: var(--primary);
-      border-color: var(--primary);
-      border-bottom-color: var(--accent);
-      color: #fff;
-      box-shadow: var(--shadow-md);
-      transform: translateY(-2px);
-    }
-    .gate-btn.active-gate {
-      background: var(--primary);
-      border-color: var(--accent);
-      border-width: 2px;
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(5, 66, 57, 0.28);
-    }
-
-    .active-panel {
-      background: var(--surface);
-      border: 1.5px solid var(--accent);
-      border-right: 5px solid var(--danger);
-      border-radius: var(--radius-md);
-      padding: 18px 20px;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
-      box-shadow: var(--shadow-md);
-    }
-    #activeTimer, #myZoneTimer, .live-timer {
-      font-variant-numeric: tabular-nums;
-      font-weight: 700;
-    }
-    #activeTimer, #myZoneTimer {
-      font-size: 24px;
-      color: var(--primary);
-      letter-spacing: 0.6px;
-    }
-    #activeFlightInfo { color: var(--muted); }
-
-    .away-alert {
-      background: var(--away-bg);
-      border: 1.5px solid var(--away-border);
-      border-right: 5px solid #C89B3C;
-      border-radius: var(--radius-md);
-      color: var(--away-text);
-      padding: 16px 18px;
-      margin-bottom: 16px;
-      font-weight: 700;
-      font-size: 15px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .zone-panel {
-      background: var(--surface);
-      border: 1.5px solid var(--accent);
-      border-right: 5px solid var(--primary);
-      border-radius: var(--radius-md);
-      padding: 18px 20px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow-md);
-    }
-    .zone-panel h3 {
-      margin: 0 0 8px 0;
-      color: var(--primary);
-      font-size: 16px;
-    }
-    .zone-locked-note {
-      background: var(--accent-soft);
-      border: 1.5px dashed var(--accent);
-      border-radius: var(--radius-sm);
-      color: var(--primary);
-      padding: 14px;
-      text-align: center;
-      font-weight: 700;
-    }
-
-    .stats-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .stat-box {
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--accent);
-      border-radius: var(--radius-md);
-      background: var(--surface);
-      padding: 14px 16px;
-      box-shadow: var(--shadow-sm);
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .stat-box strong {
-      display: block;
-      font-size: 24px;
-      margin-top: 4px;
-      font-variant-numeric: tabular-nums;
-      color: var(--text);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      font-size: 13.5px;
-      font-variant-numeric: tabular-nums;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-    }
-    th, td {
-      border-bottom: 1px solid var(--border);
-      border-left: 1px solid rgba(228, 221, 210, 0.7);
-      padding: 10px 12px;
-      text-align: right;
-      vertical-align: middle;
-    }
-    th:last-child, td:last-child { border-left: none; }
-    tbody tr:last-child td { border-bottom: none; }
-    th {
-      background: var(--accent-soft);
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 13px;
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      border-bottom: 2px solid var(--accent);
-      white-space: nowrap;
-    }
-    tbody tr:nth-child(even):not(.row-busy):not(.row-avail):not(.row-away):not(.row-zone) { background: #FAF8F5; }
-    tr.row-busy { background: var(--busy-bg); color: var(--busy-text); }
-    tr.row-avail { background: var(--avail-bg); color: var(--avail-text); }
-    tr.row-away { background: var(--away-bg); color: var(--away-text); }
-    tr.row-zone { background: var(--zone-bg); color: var(--zone-text); }
-    tbody tr:hover { filter: brightness(0.975); }
-    td button {
-      min-height: 34px;
-      padding: 5px 10px;
-      font-size: 12px;
-    }
-
-    .badge {
-      padding: 4px 11px;
-      font-weight: 700;
-      font-size: 12px;
-      display: inline-flex;
-      align-items: center;
-      border-radius: var(--radius-pill);
-      background: rgba(255, 255, 255, 0.72);
-      border: 1px solid currentColor;
-      white-space: nowrap;
-    }
-
-    .row-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .error-msg {
-      color: var(--danger);
-      background: var(--busy-bg);
-      border: 1px solid var(--busy-border);
-      border-radius: var(--radius-sm);
-      padding: 8px 12px;
-      font-weight: 700;
-      margin-top: 10px;
-      font-size: 13px;
-    }
-
-    @keyframes modalFadeIn {
-      from { opacity: 0; transform: translateY(8px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 38, 35, 0.48);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 9999;
-    }
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-top: 4px solid var(--primary);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      width: 100%;
-      max-width: 440px;
-      box-shadow: var(--shadow-modal);
-      animation: modalFadeIn 0.18s ease-out;
-    }
-    .hidden { display: none !important; }
-
-    #qrReader { width: 100%; max-width: 340px; margin: 10px auto; }
-    .lens-scanner-box {
-      margin-top: 14px;
-      background: #002623;
-      border: 2px solid var(--accent);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      color: #fff;
-    }
-    .lens-scanner-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      font-size: 13.5px;
-      font-weight: 700;
-    }
-    .lens-viewfinder {
+    header, .login-box, .container, .modal-backdrop {
       position: relative;
-      width: 100%;
-      max-width: 360px;
-      margin: 0 auto;
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-      background: #000;
-      min-height: 210px;
+      z-index: 1;
     }
-    .lens-viewfinder video {
-      display: block;
-      width: 100%;
-      max-height: 270px;
-      object-fit: cover;
-    }
-    .lens-reticle {
-      position: absolute;
-      inset: 18%;
-      border: 2px solid var(--accent);
-      border-radius: 10px;
-      box-shadow: 0 0 0 9999px rgba(0, 38, 35, 0.42);
-      pointer-events: none;
-    }
-
-    @media (max-width: 720px) {
-      header { padding: 11px 14px; }
-      header h1 { font-size: 15px; }
-      .header-actions { width: 100%; justify-content: flex-start; }
-      .header-actions button { min-height: 40px; font-size: 12.5px; padding: 7px 12px; }
-      #userBadge { width: 100%; text-align: center; order: -1; }
-      .container { margin: 14px auto; padding: 0 10px 24px; }
-      .card { padding: 14px; border-radius: 10px; }
-      .gates-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-      #quickZonesGrid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-      .gate-btn { padding: 16px 8px; min-height: 68px; font-size: 20px; }
-      .active-panel { padding: 15px; }
-      .active-panel > button { width: 100%; }
-      .row-inline > input,
-      .row-inline > select { max-width: 100% !important; flex: 1 1 100%; }
-      .login-box { margin: 28px 12px; padding: 24px 18px; }
-    }
-
     @media print {
-      .no-print, header { display: none !important; }
-      body { background: #fff !important; color: #000 !important; }
-      body::before { opacity: 0.035; background-size: 300px; }
-      .card { border: none; box-shadow: none; padding: 0; }
-      th { position: static; background: #f3f0ea !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body::before {
+        opacity: 0.04;
+        background-size: 320px;
+      }
     }
   </style>
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#054239" />
-  <link rel="icon" type="image/png" href="./logo.png" />
 </head>
 <body>
 
@@ -629,7 +193,6 @@
   </div>
   <div class="header-actions">
     <button type="button" onclick="forceCloudRefresh()">مزامنة</button>
-    <button type="button" onclick="runMaintenanceRestart()" title="تنظيف الكاش وإعادة تشغيل البرنامج">إعادة تشغيل</button>
     <span id="userBadge" class="hidden" style="font-weight:bold; margin-left:10px;"></span>
     <button type="button" id="btnLogout" class="btn-danger hidden" onclick="logoutUser()">خروج</button>
   </div>
@@ -869,11 +432,6 @@ function getDefaultData() {
   };
 }
 
-function makeUniqueLogId(prefix, empId) {
-  const safeEmp = String(empId || 'emp').replace(/[^a-zA-Z0-9_-]/g, '').slice(-12);
-  return `${prefix}_${safeEmp}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-}
-
 function normalizeData(rawObj) {
   const def = getDefaultData();
   const data = Object.assign({}, def, rawObj || {});
@@ -882,16 +440,15 @@ function normalizeData(rawObj) {
   }
   const firstCat = data.categories[0];
   const t = todayStr();
-  const sd = shiftDayStr();
   data.employees = (Array.isArray(data.employees) ? data.employees : []).map(emp => {
     const cat = emp.category && data.categories.includes(emp.category) ? emp.category : firstCat;
     const isSup = !!emp.isSupervisor;
     const supCat = isSup
       ? (emp.supervisorCategory && data.categories.includes(emp.supervisorCategory) ? emp.supervisorCategory : cat)
       : '';
-    const hasValidAbsence = emp.absenceStatus && ABSENCE_TYPES.includes(emp.absenceStatus) && (emp.absenceDate === sd || emp.absenceDate === t);
-    const hasActiveZone = typeof emp.zoneActiveStart === 'number' && Number.isFinite(emp.zoneActiveStart);
-    const hasValidZone = !!(emp.assignedZone && (emp.assignedDate === sd || hasActiveZone));
+    const sd = shiftDayStr();
+    const hasValidAbsence = emp.absenceStatus && ABSENCE_TYPES.includes(emp.absenceStatus) && (emp.absenceDate === t || emp.absenceDate === sd);
+    const hasValidZone = !!(emp.assignedZone && emp.assignedDate === sd);
     return Object.assign({}, emp, {
       category: cat,
       isSupervisor: isSup,
@@ -901,7 +458,7 @@ function normalizeData(rawObj) {
       assignedZone: hasValidZone ? emp.assignedZone : '',
       assignedShift: hasValidZone ? (emp.assignedShift || 'نوبة أولى') : '',
       assignedDate: hasValidZone ? emp.assignedDate : '',
-      zoneActiveStart: (hasValidZone && hasActiveZone) ? emp.zoneActiveStart : null
+      zoneActiveStart: (hasValidZone && typeof emp.zoneActiveStart === 'number' && Number.isFinite(emp.zoneActiveStart)) ? emp.zoneActiveStart : null
     });
   });
   if (!Array.isArray(data.zones) || data.zones.length === 0) {
@@ -939,12 +496,7 @@ function saveData(data) {
     const prev = localStorage.getItem(STORAGE_KEY);
     if (prev) prevObj = JSON.parse(prev);
   } catch (e) {}
-  try {
-    localStorage.setItem(STORAGE_KEY, serialized);
-  } catch (e) {
-    console.warn('localStorage write warning:', e && e.message);
-  }
-  if (typeof localWriteEpoch === 'number') localWriteEpoch++;
+  localStorage.setItem(STORAGE_KEY, serialized);
   if (typeof syncDataToCloud === 'function') {
     syncDataToCloud(prevObj, normalized);
   }
@@ -959,33 +511,27 @@ function formatDuration(ms) {
 }
 
 function formatHoursDecimal(ms) {
-  return (Math.max(0, Number(ms) || 0) / 3600000).toFixed(2);
+  return (ms / 3600000).toFixed(2);
 }
 
-function getTodayStats(data, emp, precomputed) {
-  const sd = shiftDayStr();
-  const empLogs = precomputed ? (precomputed.gateByEmp.get(emp.id) || []) : (data.logs || []).filter(l => l && l.empId === emp.id && l.date === sd);
-  const empZoneLogs = precomputed ? (precomputed.zoneByEmp.get(emp.id) || []) : (data.zoneLogs || []).filter(l => l && l.empId === emp.id && l.date === sd);
-  let totalMs = empLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
-  totalMs += empZoneLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.endTime) || 0) - (Number(l.startTime) || 0)), 0);
+function getTodayStats(data, emp) {
+  const t = todayStr();
+  const empLogs = data.logs.filter(l => l.empId === emp.id && l.date === t);
+  let totalMs = empLogs.reduce((acc, l) => acc + (l.endTime - l.startTime), 0);
   let gatesCount = empLogs.length;
-  if (emp.currentGate && emp.shiftStart && shiftDayStr(emp.shiftStart) === sd) {
-    totalMs += Math.max(0, Date.now() - emp.shiftStart);
+  if (emp.currentGate && emp.shiftStart) {
+    totalMs += (Date.now() - emp.shiftStart);
     gatesCount += 1;
-  }
-  if (emp.zoneActiveStart && shiftDayStr(emp.zoneActiveStart) === sd) {
-    totalMs += Math.max(0, Date.now() - emp.zoneActiveStart);
   }
   return { gatesCount, totalMs };
 }
 
 function getAbsenceForDate(data, emp, dateVal) {
-  const rec = (data.absenceLogs || []).find(a => a && a.empId === emp.id && a.date === dateVal);
-  if (rec && rec.status) return rec.status;
-  if ((dateVal === shiftDayStr() || dateVal === todayStr()) && emp.absenceStatus && emp.absenceDate === dateVal) {
+  if (dateVal === todayStr() && emp.absenceStatus && emp.absenceDate === dateVal) {
     return emp.absenceStatus;
   }
-  return '';
+  const rec = (data.absenceLogs || []).find(a => a.empId === emp.id && a.date === dateVal);
+  return rec ? rec.status : '';
 }
 
 let currentUserId = null;
@@ -1000,66 +546,35 @@ function setLoginMode(mode, btn) {
   document.getElementById('loginError').classList.add('hidden');
 }
 
-async function loginEmployee(e) {
+function loginEmployee(e) {
   e.preventDefault();
   const code = document.getElementById('empCodeInput').value.trim();
-  const err = document.getElementById('loginError');
-  if (!code) return;
-  err.classList.add('hidden');
-
-  if (navigator.onLine) {
-    try {
-      const authData = await callAsLogin({ mode: 'employee', code });
-      if (authData && authData.access_token && authData.emp_id) {
-        saveAuthSession(authData, 'emp');
-        await pullFromSupabase();
-        startSession(authData.emp_id, 'emp');
-        return;
-      }
-    } catch (authErr) {
-      err.textContent = (authErr && authErr.message) || 'رمز الدخول غير صحيح';
-      err.classList.remove('hidden');
-      return;
-    }
-  }
-
   const data = loadData();
   const emp = data.employees.find(x => x.code === code);
+  const err = document.getElementById('loginError');
   if (!emp) {
     err.textContent = 'رمز الدخول غير صحيح';
     err.classList.remove('hidden');
     return;
   }
+  err.classList.add('hidden');
   startSession(emp.id, 'emp');
 }
 
-async function loginSupervisor(e) {
+function loginSupervisor(e) {
   e.preventDefault();
   const user = document.getElementById('supUserInput').value.trim();
   const pass = document.getElementById('supPassInput').value.trim();
+  const data = loadData();
+  const emp = data.employees.find(x => x.isSupervisor && x.username === user && x.password === pass);
   const err = document.getElementById('loginError');
-  if (!user || !pass) return;
+  if (!emp) {
+    err.textContent = 'بيانات الدخول غير صحيحة أو لا تملك صلاحية رئيس فئة';
+    err.classList.remove('hidden');
+    return;
+  }
   err.classList.add('hidden');
-
-  if (!navigator.onLine) {
-    err.textContent = 'يتطلب تسجيل دخول رئيس الفئة اتصالاً بالإنترنت للتحقق الآمن';
-    err.classList.remove('hidden');
-    return;
-  }
-
-  try {
-    const authData = await callAsLogin({ mode: 'supervisor', username: user, password: pass });
-    if (authData && authData.access_token && authData.emp_id) {
-      saveAuthSession(authData, 'sup');
-      await pullFromSupabase();
-      startSession(authData.emp_id, 'sup');
-      return;
-    }
-  } catch (authErr) {
-    err.textContent = (authErr && authErr.message) || 'بيانات الدخول غير صحيحة أو لا تملك صلاحية رئيس فئة';
-    err.classList.remove('hidden');
-    return;
-  }
+  startSession(emp.id, 'sup');
 }
 
 function startSession(userId, role) {
@@ -1109,11 +624,7 @@ function startSession(userId, role) {
 function logoutUser() {
   currentUserId = null;
   currentRole = null;
-  clearAuthSession();
   if (timerInterval) clearInterval(timerInterval);
-  try { localStorage.removeItem(STAFF_EMP_SESSION_KEY); } catch (e) {}
-  try { closeQrScanner(); } catch (e) {}
-  try { closeGateDetailsModal(); } catch (e) {}
   document.getElementById('empCodeInput').value = '';
   document.getElementById('supUserInput').value = '';
   document.getElementById('supPassInput').value = '';
@@ -1123,20 +634,14 @@ function logoutUser() {
   document.getElementById('loginView').classList.remove('hidden');
 }
 
+
+
 function escapeAttr(str) {
-  return String(str == null ? '' : str)
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, '\\u0027')
-    .replace(/"/g, '\\u0022')
-    .replace(/&/g, '\\u0026')
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/\r/g, '\\r')
-    .replace(/\n/g, '\\n');
+  return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
 }
 
 function escapeHtml(str) {
-  return String(str == null ? '' : str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 }
 
 function renderAll() {
@@ -1146,18 +651,6 @@ function renderAll() {
   if (!me) {
     logoutUser();
     return;
-  }
-  if (currentRole === 'sup' && !me.isSupervisor) {
-    logoutUser();
-    alert('تم إلغاء صلاحية رئيس الفئة لهذا الحساب.');
-    return;
-  }
-  const badge = document.getElementById('userBadge');
-  if (badge) {
-    const supCat = me.supervisorCategory || me.category;
-    badge.textContent = currentRole === 'sup'
-      ? `${me.name} (رئيس فئة - ${supCat})`
-      : `${me.name} (${me.category})`;
   }
 
   const awayAlert = document.getElementById('empAwayAlert');
@@ -1186,9 +679,7 @@ function renderAll() {
     if (isInZoneNow) {
       document.getElementById('myZoneStatusText').textContent = 'الحالة: مباشر بالعمل حالياً في المنطقة';
       document.getElementById('myZoneTimerRow').classList.remove('hidden');
-      const ztEl = document.getElementById('myZoneTimer');
-      ztEl.textContent = formatDuration(Date.now() - me.zoneActiveStart);
-      ztEl.setAttribute('data-start', String(me.zoneActiveStart));
+      document.getElementById('myZoneTimer').textContent = formatDuration(Date.now() - me.zoneActiveStart);
       btnStartQr.classList.add('hidden');
       if (btnEndDirect) btnEndDirect.classList.toggle('hidden', !isQuickZone);
       btnEndQr.classList.toggle('hidden', isQuickZone);
@@ -1197,7 +688,6 @@ function renderAll() {
         ? 'الحالة: خارج الموقع (مشغول حالياً على بوابة — أنهِ البوابة قبل المباشرة في الموقع)'
         : 'الحالة: خارج الموقع حالياً — يمكنك استلام بوابات، أو مسح QR عند المباشرة في الموقع';
       document.getElementById('myZoneTimerRow').classList.add('hidden');
-      document.getElementById('myZoneTimer').removeAttribute('data-start');
       btnStartQr.classList.remove('hidden');
       btnStartQr.disabled = !!me.currentGate;
       if (btnEndDirect) btnEndDirect.classList.add('hidden');
@@ -1205,8 +695,6 @@ function renderAll() {
     }
   } else {
     zoneBox.classList.add('hidden');
-    const ztEl = document.getElementById('myZoneTimer');
-    if (ztEl) ztEl.removeAttribute('data-start');
   }
 
   if (isInZoneNow) {
@@ -1221,9 +709,7 @@ function renderAll() {
   if (me.currentGate) {
     activeBox.classList.remove('hidden');
     document.getElementById('activeGateNum').textContent = me.currentGate;
-    const atEl = document.getElementById('activeTimer');
-    atEl.textContent = formatDuration(Date.now() - me.shiftStart);
-    atEl.setAttribute('data-start', String(me.shiftStart || ''));
+    document.getElementById('activeTimer').textContent = formatDuration(Date.now() - me.shiftStart);
     const flightEl = document.getElementById('activeFlightInfo');
     if (flightEl) {
       if (me.currentAirline || me.currentDestination) {
@@ -1235,8 +721,6 @@ function renderAll() {
     }
   } else {
     activeBox.classList.add('hidden');
-    const atEl = document.getElementById('activeTimer');
-    if (atEl) atEl.removeAttribute('data-start');
   }
 
   const qzGrid = document.getElementById('quickZonesGrid');
@@ -1295,21 +779,19 @@ function endQuickZone() {
   const data = loadData();
   const me = data.employees.find(e => e.id === currentUserId);
   if (!me || !me.zoneActiveStart || !me.assignedZone) return;
-  const startTs = me.zoneActiveStart;
   data.zoneLogs.push({
-    id: makeUniqueLogId('zl', me.id),
+    id: 'zl_' + Date.now(),
     empId: me.id,
     zone: me.assignedZone,
     shift: me.assignedShift || 'مباشر',
-    startTime: startTs,
+    startTime: me.zoneActiveStart,
     endTime: Date.now(),
-    date: shiftDayStr(startTs)
+    date: shiftDayStr()
   });
   me.zoneActiveStart = null;
-  if (me.assignedShift === 'مباشر' || (me.assignedDate && me.assignedDate !== shiftDayStr())) {
+  if (me.assignedShift === 'مباشر') {
     me.assignedZone = '';
     me.assignedShift = '';
-    me.assignedDate = '';
   }
   saveData(data);
   renderAll();
@@ -1369,14 +851,13 @@ function endGateShift() {
   const data = loadData();
   const me = data.employees.find(e => e.id === currentUserId);
   if (!me || !me.currentGate) return;
-  const startTs = me.shiftStart || Date.now();
   data.logs.push({
-    id: makeUniqueLogId('l', me.id),
+    id: 'l_' + Date.now(),
     empId: me.id,
     gate: me.currentGate,
-    startTime: startTs,
+    startTime: me.shiftStart,
     endTime: Date.now(),
-    date: shiftDayStr(startTs),
+    date: shiftDayStr(),
     airline: me.currentAirline || '',
     destination: me.currentDestination || ''
   });
@@ -1394,9 +875,6 @@ let qrScanAction = null;
 let nativeMediaStream = null;
 let nativeScanLoopId = null;
 let qrHandledOnce = false;
-let activeBarcodeDetector = null;
-let fallbackQrDecoder = null;
-let activeCameraVideo = null;
 
 function openQrScanner(action) {
   try {
@@ -1485,13 +963,11 @@ async function startCameraScanner() {
     }
 
     if (detector) {
-      activeBarcodeDetector = detector;
-      activeCameraVideo = video;
       const scanTick = async () => {
-        if (!nativeMediaStream || qrHandledOnce || !activeBarcodeDetector) return;
+        if (!nativeMediaStream || qrHandledOnce) return;
         try {
           if (video.readyState >= 2) {
-            const codes = await activeBarcodeDetector.detect(video);
+            const codes = await detector.detect(video);
             if (codes && codes.length > 0 && codes[0].rawValue && !qrHandledOnce) {
               qrHandledOnce = true;
               handleScannedQr(codes[0].rawValue);
@@ -1508,16 +984,9 @@ async function startCameraScanner() {
     if (typeof Html5Qrcode !== 'undefined') {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
-      let hiddenHost = document.getElementById('qrFallbackDecodeNode');
-      if (!hiddenHost && document.body) {
-        hiddenHost = document.createElement('div');
-        hiddenHost.id = 'qrFallbackDecodeNode';
-        hiddenHost.style.display = 'none';
-        document.body.appendChild(hiddenHost);
-      }
-      fallbackQrDecoder = hiddenHost ? new Html5Qrcode('qrFallbackDecodeNode') : null;
+      const tempQr = new Html5Qrcode('qrReader');
       const scanFallback = async () => {
-        if (!nativeMediaStream || qrHandledOnce || !fallbackQrDecoder) return;
+        if (!nativeMediaStream || qrHandledOnce) return;
         try {
           if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0 && ctx) {
             canvas.width = video.videoWidth;
@@ -1527,7 +996,7 @@ async function startCameraScanner() {
             if (blob) {
               const file = new File([blob], 'frame.jpg', { type: 'image/jpeg' });
               try {
-                const decoded = await fallbackQrDecoder.scanFile(file, false);
+                const decoded = await tempQr.scanFile(file, false);
                 if (decoded && !qrHandledOnce) {
                   qrHandledOnce = true;
                   handleScannedQr(decoded);
@@ -1558,12 +1027,6 @@ function closeQrScanner() {
     cancelAnimationFrame(nativeScanLoopId);
     clearTimeout(nativeScanLoopId);
     nativeScanLoopId = null;
-  }
-  activeBarcodeDetector = null;
-  activeCameraVideo = null;
-  if (fallbackQrDecoder) {
-    try { fallbackQrDecoder.clear(); } catch (e) {}
-    fallbackQrDecoder = null;
   }
   if (nativeMediaStream) {
     try {
@@ -1599,25 +1062,7 @@ function handleScannedQr(scannedText) {
     qrHandledOnce = false;
     errEl.textContent = `رمز QR غير مطابق لموقعك المخصص (${me.assignedZone})!`;
     errEl.classList.remove('hidden'); errEl.style.display = 'block';
-    if (activeBarcodeDetector && nativeMediaStream) {
-      nativeScanLoopId = setTimeout(async function retryTick() {
-        if (!nativeMediaStream || qrHandledOnce || !activeBarcodeDetector) return;
-        try {
-          const v = activeCameraVideo || document.querySelector('#qrReader video');
-          if (v && v.readyState >= 2) {
-            const c = await activeBarcodeDetector.detect(v);
-            if (c && c.length && c[0].rawValue && !qrHandledOnce) {
-              qrHandledOnce = true;
-              handleScannedQr(c[0].rawValue);
-              return;
-            }
-          }
-        } catch (e) {}
-        if (nativeMediaStream && !qrHandledOnce) {
-          nativeScanLoopId = requestAnimationFrame(retryTick);
-        }
-      }, 600);
-    }
+    if ('BarcodeDetector' in window && nativeMediaStream) nativeScanLoopId = requestAnimationFrame(async function retryTick(){ if (!nativeMediaStream || qrHandledOnce) return; try { const det = new window.BarcodeDetector({ formats: ['qr_code'] }); const v = document.querySelector('#qrReader video'); if (v && v.readyState >= 2) { const c = await det.detect(v); if (c && c.length && c[0].rawValue && !qrHandledOnce) { qrHandledOnce = true; handleScannedQr(c[0].rawValue); return; } } } catch(e){} nativeScanLoopId = requestAnimationFrame(retryTick); });
     return;
   }
 
@@ -1628,22 +1073,16 @@ function handleScannedQr(scannedText) {
     renderAll();
   } else if (qrScanAction === 'end') {
     if (me.zoneActiveStart) {
-      const startTs = me.zoneActiveStart;
       data.zoneLogs.push({
-        id: makeUniqueLogId('zl', me.id),
+        id: 'zl_' + Date.now(),
         empId: me.id,
         zone: me.assignedZone,
         shift: me.assignedShift || '',
-        startTime: startTs,
+        startTime: me.zoneActiveStart,
         endTime: Date.now(),
-        date: shiftDayStr(startTs)
+        date: shiftDayStr()
       });
       me.zoneActiveStart = null;
-      if (me.assignedDate && me.assignedDate !== shiftDayStr()) {
-        me.assignedZone = '';
-        me.assignedShift = '';
-        me.assignedDate = '';
-      }
       saveData(data);
     }
     closeQrScanner();
@@ -1664,15 +1103,14 @@ function assignEmployeeZone() {
   if (!zoneName) {
     // Clear zone assignment -> back to gates pool
     if (emp.zoneActiveStart) {
-      const startTs = emp.zoneActiveStart;
       data.zoneLogs.push({
-        id: makeUniqueLogId('zl', emp.id),
+        id: 'zl_' + Date.now(),
         empId: emp.id,
         zone: emp.assignedZone,
         shift: emp.assignedShift || '',
-        startTime: startTs,
+        startTime: emp.zoneActiveStart,
         endTime: Date.now(),
-        date: shiftDayStr(startTs)
+        date: shiftDayStr()
       });
     }
     emp.assignedZone = '';
@@ -1684,24 +1122,12 @@ function assignEmployeeZone() {
     return;
   }
 
-  // Preserve active zone hours before reassigning to a different zone (fixes H3)
-  if (emp.zoneActiveStart && (emp.assignedZone !== zoneName || emp.assignedShift !== shiftName)) {
-    const startTs = emp.zoneActiveStart;
-    data.zoneLogs.push({
-      id: makeUniqueLogId('zl', emp.id),
-      empId: emp.id,
-      zone: emp.assignedZone,
-      shift: emp.assignedShift || '',
-      startTime: startTs,
-      endTime: Date.now(),
-      date: shiftDayStr(startTs)
-    });
-    emp.zoneActiveStart = null;
-  }
+
 
   emp.assignedZone = zoneName;
   emp.assignedShift = shiftName;
   emp.assignedDate = shiftDayStr();
+  emp.zoneActiveStart = null;
   saveData(data);
   renderAll();
 }
@@ -1712,14 +1138,13 @@ function endEmployeeGateBySupervisor(empId) {
   const emp = data.employees.find(e => e.id === empId);
   if (!emp || !emp.currentGate) return;
   if (!confirm(`إنهاء مهمة بوابة ${emp.currentGate} للموظف ${emp.name}؟`)) return;
-  const startTs = emp.shiftStart || Date.now();
   data.logs.push({
-    id: makeUniqueLogId('l', emp.id),
+    id: 'l_' + Date.now(),
     empId: emp.id,
     gate: emp.currentGate,
-    startTime: startTs,
+    startTime: emp.shiftStart,
     endTime: Date.now(),
-    date: shiftDayStr(startTs),
+    date: shiftDayStr(),
     airline: emp.currentAirline || '',
     destination: emp.currentDestination || ''
   });
@@ -1736,22 +1161,16 @@ function endEmployeeZoneBySupervisor(empId) {
   const emp = data.employees.find(e => e.id === empId);
   if (!emp || !emp.zoneActiveStart) return;
   if (!confirm(`إنهاء مهمة الموقع (${emp.assignedZone}) للموظف ${emp.name}؟`)) return;
-  const startTs = emp.zoneActiveStart;
   data.zoneLogs.push({
-    id: makeUniqueLogId('zl', emp.id),
+    id: 'zl_' + Date.now(),
     empId: emp.id,
     zone: emp.assignedZone,
     shift: emp.assignedShift || '',
-    startTime: startTs,
+    startTime: emp.zoneActiveStart,
     endTime: Date.now(),
-    date: shiftDayStr(startTs)
+    date: shiftDayStr()
   });
   emp.zoneActiveStart = null;
-  if (emp.assignedShift === 'مباشر' || (emp.assignedDate && emp.assignedDate !== shiftDayStr())) {
-    emp.assignedZone = '';
-    emp.assignedShift = '';
-    emp.assignedDate = '';
-  }
   saveData(data);
   renderAll();
 }
@@ -1761,15 +1180,14 @@ function clearEmployeeZone(empId) {
   const emp = data.employees.find(e => e.id === empId);
   if (!emp) return;
   if (emp.zoneActiveStart) {
-    const startTs = emp.zoneActiveStart;
     data.zoneLogs.push({
-      id: makeUniqueLogId('zl', emp.id),
+      id: 'zl_' + Date.now(),
       empId: emp.id,
       zone: emp.assignedZone,
       shift: emp.assignedShift || '',
-      startTime: startTs,
+      startTime: emp.zoneActiveStart,
       endTime: Date.now(),
-      date: shiftDayStr(startTs)
+      date: shiftDayStr()
     });
   }
   emp.assignedZone = '';
@@ -1778,13 +1196,6 @@ function clearEmployeeZone(empId) {
   emp.zoneActiveStart = null;
   saveData(data);
   renderAll();
-}
-
-function setSelectOptionsIfChanged(sel, html, keepValue, isValidFn) {
-  if (!sel || sel.dataset.lastOptsHtml === html) return;
-  sel.innerHTML = html;
-  sel.dataset.lastOptsHtml = html;
-  if (isValidFn(keepValue)) sel.value = keepValue;
 }
 
 function renderSupervisorControls(dataObj, supCategory) {
@@ -1799,27 +1210,30 @@ function renderSupervisorControls(dataObj, supCategory) {
   );
 
   const sel = document.getElementById('absenceEmpSelect');
-  if (sel) {
-    const absHtml = categoryEmployees.map(e =>
-      `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)})${e.absenceStatus ? ' - ' + escapeHtml(e.absenceStatus) : ''}</option>`
-    ).join('');
-    setSelectOptionsIfChanged(sel, absHtml, sel.value, v => categoryEmployees.some(e => e.id === v));
+  const prevVal = sel.value;
+  sel.innerHTML = categoryEmployees.map(e =>
+    `<option value="${e.id}">${escapeHtml(e.name)} (${escapeHtml(e.code)})${e.absenceStatus ? ' - ' + e.absenceStatus : ''}</option>`
+  ).join('');
+  if (categoryEmployees.some(e => e.id === prevVal)) {
+    sel.value = prevVal;
   }
 
   const zoneEmpSel = document.getElementById('zoneEmpSelect');
   if (zoneEmpSel) {
-    const zeHtml = categoryEmployees.map(e =>
-      `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)})${e.assignedZone ? ' - ' + escapeHtml(e.assignedZone) : ''}</option>`
+    const prevZE = zoneEmpSel.value;
+    zoneEmpSel.innerHTML = categoryEmployees.map(e =>
+      `<option value="${e.id}">${escapeHtml(e.name)} (${escapeHtml(e.code)})${e.assignedZone ? ' - ' + e.assignedZone : ''}</option>`
     ).join('');
-    setSelectOptionsIfChanged(zoneEmpSel, zeHtml, zoneEmpSel.value, v => categoryEmployees.some(e => e.id === v));
+    if (categoryEmployees.some(e => e.id === prevZE)) zoneEmpSel.value = prevZE;
   }
 
   const zonePlaceSel = document.getElementById('zonePlaceSelect');
   if (zonePlaceSel) {
-    const zpHtml = `<option value="">بدون موقع (بوابات فقط)</option>` + data.zones.map(z =>
+    const prevZP = zonePlaceSel.value;
+    zonePlaceSel.innerHTML = `<option value="">بدون موقع (بوابات فقط)</option>` + data.zones.map(z =>
       `<option value="${escapeHtml(z.name)}">${escapeHtml(z.name)}</option>`
     ).join('');
-    setSelectOptionsIfChanged(zonePlaceSel, zpHtml, zonePlaceSel.value, v => v === '' || data.zones.some(z => z.name === v));
+    if (prevZP === '' || data.zones.some(z => z.name === prevZP)) zonePlaceSel.value = prevZP;
   }
 }
 
@@ -1836,14 +1250,13 @@ function applyEmployeeAbsence() {
     if (!confirm(`الموظف ${emp.name} مشغول حالياً على بوابة ${emp.currentGate}. هل تريد إنهاء بوابته وتسجيله (${statusType})؟`)) {
       return;
     }
-    const gStart = emp.shiftStart || Date.now();
     data.logs.push({
-      id: makeUniqueLogId('l', emp.id),
+      id: 'l_' + Date.now(),
       empId: emp.id,
       gate: emp.currentGate,
-      startTime: gStart,
+      startTime: emp.shiftStart,
       endTime: Date.now(),
-      date: shiftDayStr(gStart),
+      date: shiftDayStr(),
       airline: emp.currentAirline || '',
       destination: emp.currentDestination || ''
     });
@@ -1853,17 +1266,16 @@ function applyEmployeeAbsence() {
     emp.currentDestination = '';
   }
 
-  const sd = shiftDayStr();
+  const t = todayStr();
   if (emp.zoneActiveStart) {
-    const zStart = emp.zoneActiveStart;
     data.zoneLogs.push({
-      id: makeUniqueLogId('zl', emp.id),
+      id: 'zl_' + Date.now(),
       empId: emp.id,
       zone: emp.assignedZone,
       shift: emp.assignedShift || '',
-      startTime: zStart,
+      startTime: emp.zoneActiveStart,
       endTime: Date.now(),
-      date: shiftDayStr(zStart)
+      date: t
     });
     emp.zoneActiveStart = null;
   }
@@ -1871,12 +1283,12 @@ function applyEmployeeAbsence() {
   emp.assignedShift = '';
   emp.assignedDate = '';
   emp.absenceStatus = statusType;
-  emp.absenceDate = sd;
+  emp.absenceDate = t;
 
-  data.absenceLogs = (data.absenceLogs || []).filter(a => !(a.empId === emp.id && a.date === sd));
+  data.absenceLogs = (data.absenceLogs || []).filter(a => !(a.empId === emp.id && a.date === t));
   data.absenceLogs.push({
     empId: emp.id,
-    date: sd,
+    date: t,
     status: statusType
   });
 
@@ -1888,11 +1300,10 @@ function clearEmployeeAbsence(empId) {
   const data = loadData();
   const emp = data.employees.find(e => e.id === empId);
   if (!emp) return;
-  const targetDates = new Set([shiftDayStr(), todayStr()]);
-  if (emp.absenceDate) targetDates.add(emp.absenceDate);
+  const t = todayStr();
   emp.absenceStatus = '';
   emp.absenceDate = '';
-  data.absenceLogs = (data.absenceLogs || []).filter(a => !(a.empId === emp.id && targetDates.has(a.date)));
+  data.absenceLogs = (data.absenceLogs || []).filter(a => !(a.empId === emp.id && a.date === t));
   saveData(data);
   renderAll();
 }
@@ -1940,25 +1351,6 @@ function renderSupervisorTable(dataObj, supCategory) {
     return;
   }
 
-  // Pre-index today's shift logs once in O(M) instead of O(N*M)
-  const sd = shiftDayStr();
-  const gateByEmp = new Map();
-  const zoneByEmp = new Map();
-  (data.logs || []).forEach(l => {
-    if (!l || l.date !== sd) return;
-    let arr = gateByEmp.get(l.empId);
-    if (!arr) { arr = []; gateByEmp.set(l.empId, arr); }
-    arr.push(l);
-  });
-  (data.zoneLogs || []).forEach(l => {
-    if (!l || l.date !== sd) return;
-    let arr = zoneByEmp.get(l.empId);
-    if (!arr) { arr = []; zoneByEmp.set(l.empId, arr); }
-    arr.push(l);
-  });
-  const precomputed = { gateByEmp, zoneByEmp };
-  const frag = document.createDocumentFragment();
-
   sortedEmployees.forEach(emp => {
     const isAway = !!emp.absenceStatus;
     const isZone = !isAway && !!emp.assignedZone;
@@ -1973,7 +1365,7 @@ function renderSupervisorTable(dataObj, supCategory) {
 
     if (searchQ && !emp.name.toLowerCase().includes(searchQ) && !emp.code.includes(searchQ)) return;
 
-    const stats = getTodayStats(data, emp, precomputed);
+    const stats = getTodayStats(data, emp);
     const tr = document.createElement('tr');
     tr.className = isAway ? 'row-away' : (emp.currentGate ? 'row-busy' : (isInZone ? 'row-zone' : 'row-avail'));
 
@@ -2020,25 +1412,27 @@ function renderSupervisorTable(dataObj, supCategory) {
       <td>${colTime}</td>
       <td>${actionHtml}</td>
     `;
-    frag.appendChild(tr);
+    tbody.appendChild(tr);
   });
-  tbody.appendChild(frag);
 }
 
 function updateLiveTimers() {
   if (!currentUserId) return;
-  const now = Date.now();
   if (currentRole === 'emp') {
-    const atEl = document.getElementById('activeTimer');
-    const gStart = atEl ? Number(atEl.getAttribute('data-start')) : 0;
-    if (gStart) atEl.textContent = formatDuration(now - gStart);
-    const ztEl = document.getElementById('myZoneTimer');
-    const zStart = ztEl ? Number(ztEl.getAttribute('data-start')) : 0;
-    if (zStart) ztEl.textContent = formatDuration(now - zStart);
+    const data = loadData();
+    const me = data.employees.find(e => e.id === currentUserId);
+    if (me && me.currentGate && me.shiftStart) {
+      const el = document.getElementById('activeTimer');
+      if (el) el.textContent = formatDuration(Date.now() - me.shiftStart);
+    }
+    if (me && me.zoneActiveStart) {
+      const zel = document.getElementById('myZoneTimer');
+      if (zel) zel.textContent = formatDuration(Date.now() - me.zoneActiveStart);
+    }
   } else if (currentRole === 'sup') {
     document.querySelectorAll('.live-timer[data-start]').forEach(el => {
       const start = Number(el.getAttribute('data-start'));
-      if (start) el.textContent = formatDuration(now - start);
+      if (start) el.textContent = formatDuration(Date.now() - start);
     });
   }
 }
@@ -2058,45 +1452,8 @@ let isSyncing = false;
 let activeSyncPromise = null;
 let isPulling = false;
 let realtimePollTimer = null;
-let localWriteEpoch = 0;
-let lastSyncErrorMsg = '';
 
-function updateNetStatusBadge() {
-  try {
-    let el = document.getElementById('syncStatusToast');
-    const qLen = getOfflineQueue().length;
-    const offline = !navigator.onLine;
-    if (!offline && qLen === 0 && !lastSyncErrorMsg) {
-      if (el) el.style.display = 'none';
-      return;
-    }
-    if (!el && document.body) {
-      el = document.createElement('div');
-      el.id = 'syncStatusToast';
-      el.className = 'no-print';
-      el.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:99999;padding:7px 12px;border-radius:6px;font-size:12px;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,0.2);max-width:340px;direction:rtl;';
-      document.body.appendChild(el);
-    }
-    if (!el) return;
-    el.style.display = 'block';
-    if (offline) {
-      el.style.background = '#fef9c3';
-      el.style.color = '#854d0e';
-      el.style.border = '1px solid #eab308';
-      el.textContent = qLen > 0 ? `غير متصل — بانتظار المزامنة (${qLen})` : 'غير متصل بالإنترنت (وضع أوفلاين)';
-    } else if (lastSyncErrorMsg) {
-      el.style.background = '#fee2e2';
-      el.style.color = '#991b1b';
-      el.style.border = '1px solid #ef4444';
-      el.textContent = `تنبيه مزامنة: ${lastSyncErrorMsg}`;
-    } else {
-      el.style.background = '#e0f2fe';
-      el.style.color = '#075985';
-      el.style.border = '1px solid #0284c7';
-      el.textContent = isSyncing ? `جاري مزامنة (${qLen})...` : `عمليات معلقة للمزامنة (${qLen})`;
-    }
-  } catch (e) {}
-}
+function updateNetStatusBadge() {}
 
 function getOfflineQueue() {
   try {
@@ -2111,132 +1468,29 @@ function getOfflineQueue() {
 function saveOfflineQueue(arr) {
   try {
     localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(arr));
-  } catch (e) {
-    console.warn('Offline queue save warning:', e && e.message);
-  }
+  } catch (e) {}
   updateNetStatusBadge();
 }
 
-function enqueueOfflineOps(ops) {
-  if (!Array.isArray(ops) || !ops.length) return;
+function enqueueOfflineOp(op) {
   const q = getOfflineQueue();
-  const baseTs = Date.now();
-  ops.forEach((op, idx) => {
-    q.push(Object.assign({ opId: 'op_' + baseTs + '_' + idx + '_' + Math.random().toString(36).slice(2, 7), ts: baseTs }, op));
-  });
+  q.push(Object.assign({ opId: 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), ts: Date.now() }, op));
   saveOfflineQueue(q);
 }
 
-function enqueueOfflineOp(op) {
-  enqueueOfflineOps([op]);
-}
-
-const STAFF_AUTH_LOCAL_KEY = 'airport_as_staff_emp_auth';
-const STAFF_AUTH_SESSION_KEY = 'airport_as_staff_sup_auth';
-const STAFF_SAFE_EMP_COLS = 'id,name,code,category,is_supervisor,supervisor_category,current_gate,shift_start,current_airline,current_destination,absence_status,absence_date,assigned_zone,assigned_shift,assigned_date,zone_active_start,updated_at';
-let refreshAuthPromise = null;
-
-function getAuthSession() {
-  try {
-    const supRaw = sessionStorage.getItem(STAFF_AUTH_SESSION_KEY);
-    if (supRaw) return JSON.parse(supRaw);
-    const empRaw = localStorage.getItem(STAFF_AUTH_LOCAL_KEY);
-    if (empRaw) return JSON.parse(empRaw);
-  } catch (e) {}
-  return null;
-}
-
-function saveAuthSession(sess, role) {
-  if (!sess || !sess.access_token) return;
-  const payload = JSON.stringify({
-    access_token: sess.access_token,
-    refresh_token: sess.refresh_token || '',
-    expires_at: Number(sess.expires_at) || 0,
-    role: sess.role || (role === 'sup' ? 'supervisor' : 'employee'),
-    emp_id: sess.emp_id || ''
-  });
-  try {
-    if (role === 'sup' || sess.role === 'supervisor') {
-      sessionStorage.setItem(STAFF_AUTH_SESSION_KEY, payload);
-    } else {
-      sessionStorage.removeItem(STAFF_AUTH_SESSION_KEY);
-      localStorage.setItem(STAFF_AUTH_LOCAL_KEY, payload);
-    }
-  } catch (e) {}
-}
-
-function clearAuthSession() {
-  try { sessionStorage.removeItem(STAFF_AUTH_SESSION_KEY); } catch (e) {}
-  try { localStorage.removeItem(STAFF_AUTH_LOCAL_KEY); } catch (e) {}
-}
-
-function getActiveAuthToken() {
-  const s = getAuthSession();
-  return (s && s.access_token) ? s.access_token : '';
-}
-
-async function callAsLogin(payload) {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/as-login`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': SUPABASE_KEY
-    },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Auth HTTP ${res.status}`);
-  }
-  return data;
-}
-
-async function ensureFreshAuthToken(force = false) {
-  const s = getAuthSession();
-  if (!s || !s.refresh_token) return false;
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (!force && s.expires_at && (s.expires_at - nowSec) > 120) return true;
-  if (refreshAuthPromise) return refreshAuthPromise;
-  refreshAuthPromise = (async () => {
-    try {
-      const refreshed = await callAsLogin({ mode: 'refresh', refresh_token: s.refresh_token });
-      if (refreshed && refreshed.access_token) {
-        saveAuthSession(refreshed, refreshed.role === 'supervisor' ? 'sup' : 'emp');
-        return true;
-      }
-      return false;
-    } catch (e) {
-      if (force && currentUserId && /إلغاء|انتهت|401/.test(String(e && e.message || ''))) {
-        logoutUser();
-      }
-      return false;
-    } finally {
-      refreshAuthPromise = null;
-    }
-  })();
-  return refreshAuthPromise;
-}
-
 function sbHeaders(prefer = 'return=representation') {
-  const token = getActiveAuthToken() || SUPABASE_KEY;
   return {
     'Content-Type': 'application/json',
     'apikey': SUPABASE_KEY,
-    'Authorization': 'Bearer ' + token,
+    'Authorization': 'Bearer ' + SUPABASE_KEY,
     'Prefer': prefer
   };
 }
 
-async function sbRest(path, method = 'GET', body = null, prefer = '', extraHeaders = null, _retried = false) {
-  await ensureFreshAuthToken(false);
-  const headers = Object.assign(sbHeaders(prefer), extraHeaders || {});
-  const opts = { method, headers };
+async function sbRest(path, method = 'GET', body = null, prefer = '') {
+  const opts = { method, headers: sbHeaders(prefer) };
   if (body !== null) opts.body = JSON.stringify(body);
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, opts);
-  if (res.status === 401 && !_retried) {
-    const ok = await ensureFreshAuthToken(true);
-    if (ok) return sbRest(path, method, body, prefer, extraHeaders, true);
-  }
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
     throw new Error(`Supabase HTTP ${res.status}: ${txt}`);
@@ -2245,28 +1499,16 @@ async function sbRest(path, method = 'GET', body = null, prefer = '', extraHeade
   return text ? JSON.parse(text) : null;
 }
 
-async function sbFetchAllRows(basePath, pageSize = 1000, maxPages = 20) {
-  const all = [];
-  for (let page = 0; page < maxPages; page++) {
-    const from = page * pageSize;
-    const to = from + pageSize - 1;
-    const rows = await sbRest(basePath, 'GET', null, '', { 'Range-Unit': 'items', 'Range': `${from}-${to}` });
-    if (!Array.isArray(rows) || rows.length === 0) break;
-    all.push(...rows);
-    if (rows.length < pageSize) break;
-  }
-  return all;
-}
-
-function getActiveLogDateFilter() {
-  const sd = shiftDayStr();
-  const td = todayStr();
-  if (sd === td) return `log_date=eq.${encodeURIComponent(sd)}`;
-  return `log_date=in.(${encodeURIComponent(sd)},${encodeURIComponent(td)})`;
-}
-
-function empOperationalState(emp) {
+function mapEmpToDb(emp) {
   return {
+    id: String(emp.id),
+    name: String(emp.name || ''),
+    code: String(emp.code || ''),
+    category: String(emp.category || ''),
+    is_supervisor: !!emp.isSupervisor,
+    supervisor_category: String(emp.supervisorCategory || ''),
+    username: String(emp.username || ''),
+    password: String(emp.password || ''),
     current_gate: emp.currentGate != null ? Number(emp.currentGate) : null,
     shift_start: emp.shiftStart != null ? Number(emp.shiftStart) : null,
     current_airline: String(emp.currentAirline || ''),
@@ -2276,14 +1518,9 @@ function empOperationalState(emp) {
     assigned_zone: String(emp.assignedZone || ''),
     assigned_shift: String(emp.assignedShift || ''),
     assigned_date: String(emp.assignedDate || ''),
-    zone_active_start: emp.zoneActiveStart != null ? Number(emp.zoneActiveStart) : null
-  };
-}
-
-function mapEmpOperationalPatch(emp) {
-  return Object.assign(empOperationalState(emp), {
+    zone_active_start: emp.zoneActiveStart != null ? Number(emp.zoneActiveStart) : null,
     updated_at: new Date().toISOString()
-  });
+  };
 }
 
 function mapEmpFromDb(row) {
@@ -2294,8 +1531,8 @@ function mapEmpFromDb(row) {
     category: row.category,
     isSupervisor: !!row.is_supervisor,
     supervisorCategory: row.supervisor_category || '',
-    username: '',
-    password: '',
+    username: row.username || '',
+    password: row.password || '',
     currentGate: row.current_gate != null ? row.current_gate : null,
     shiftStart: row.shift_start != null ? Number(row.shift_start) : null,
     currentAirline: row.current_airline || '',
@@ -2309,44 +1546,112 @@ function mapEmpFromDb(row) {
   };
 }
 
-function readLocalDataNoSave() {
+async function pushFullSnapshotToSupabase(data) {
+  if (!navigator.onLine) return;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? normalizeData(JSON.parse(raw)) : getDefaultData();
+    await sbRest('app_settings?on_conflict=id', 'POST', {
+      id: 'main',
+      master_password: data.masterPassword || '1234',
+      next_code: Number(data.nextCode) || 105,
+      updated_at: new Date().toISOString()
+    }, 'resolution=merge-duplicates,return=minimal');
+
+    if (Array.isArray(data.categories) && data.categories.length) {
+      await sbRest('categories?on_conflict=name', 'POST',
+        data.categories.map(name => ({ name })),
+        'resolution=ignore-duplicates,return=minimal'
+      );
+    }
+
+    if (Array.isArray(data.zones) && data.zones.length) {
+      const zPayloads = data.zones.map(z => ({ id: z.id, name: z.name, qr_code: z.qrCode, show_in_portal: !!z.showInPortal }));
+      try {
+        await sbRest('zones?on_conflict=id', 'POST', zPayloads, 'resolution=merge-duplicates,return=minimal');
+      } catch (colErr) {
+        if (/400/.test(String(colErr && colErr.message || ''))) {
+          const zFb = zPayloads.map(p => ({ id: p.id, name: p.name, qr_code: p.qr_code }));
+          await sbRest('zones?on_conflict=id', 'POST', zFb, 'resolution=merge-duplicates,return=minimal');
+        } else { throw colErr; }
+      }
+    }
+
+    if (Array.isArray(data.employees) && data.employees.length) {
+      for (let i = 0; i < data.employees.length; i += 50) {
+        const batch = data.employees.slice(i, i + 50).map(mapEmpToDb);
+        try {
+          await sbRest('employees?on_conflict=id', 'POST', batch, 'resolution=merge-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            const fb = batch.map(p => {
+              const c = Object.assign({}, p);
+              delete c.current_airline;
+              delete c.current_destination;
+              return c;
+            });
+            await sbRest('employees?on_conflict=id', 'POST', fb, 'resolution=merge-duplicates,return=minimal');
+          } else { throw colErr; }
+        }
+      }
+    }
+
+    if (Array.isArray(data.logs) && data.logs.length) {
+      await sbRest('gate_logs?on_conflict=id', 'POST',
+        data.logs.map(l => ({
+          id: l.id,
+          emp_id: l.empId,
+          gate: Number(l.gate),
+          start_time: Number(l.startTime),
+          end_time: Number(l.endTime),
+          log_date: l.date
+        })),
+        'resolution=ignore-duplicates,return=minimal'
+      );
+    }
+
+    if (Array.isArray(data.zoneLogs) && data.zoneLogs.length) {
+      await sbRest('zone_logs?on_conflict=id', 'POST',
+        data.zoneLogs.map(l => ({
+          id: l.id,
+          emp_id: l.empId,
+          zone: l.zone,
+          shift: l.shift || '',
+          start_time: Number(l.startTime),
+          end_time: Number(l.endTime),
+          log_date: l.date
+        })),
+        'resolution=ignore-duplicates,return=minimal'
+      );
+    }
   } catch (e) {
-    return getDefaultData();
+    console.warn('Supabase full push warning:', e.message);
   }
 }
 
 async function pullFromSupabase() {
-  if (!navigator.onLine || isPulling || isSyncing || getOfflineQueue().length > 0) return null;
+  if (!navigator.onLine || isPulling || getOfflineQueue().length > 0) return null;
   isPulling = true;
-  const startEpoch = localWriteEpoch;
   try {
-    const dateFilter = getActiveLogDateFilter();
-    // Staff portal never pulls app_settings or username/password columns
-    const [catRows, zoneRows, empRows, gateRows, zoneLogRows, absRows] = await Promise.all([
-      sbRest('categories?select=id,name'),
-      sbRest('zones?select=id,name,qr_code,show_in_portal'),
-      sbFetchAllRows(`employees?select=${STAFF_SAFE_EMP_COLS}&order=id.asc`),
-      sbFetchAllRows(`gate_logs?${dateFilter}&select=*&order=start_time.asc`),
-      sbFetchAllRows(`zone_logs?${dateFilter}&select=*&order=start_time.asc`),
-      sbFetchAllRows(`absence_logs?${dateFilter}&select=*`)
+    const [settingsRows, catRows, zoneRows, empRows, gateRows, zoneLogRows, absRows] = await Promise.all([
+      sbRest('app_settings?id=eq.main&select=*'),
+      sbRest('categories?select=*'),
+      sbRest('zones?select=*'),
+      sbRest('employees?select=*'),
+      sbRest('gate_logs?select=*'),
+      sbRest('zone_logs?select=*'),
+      sbRest('absence_logs?select=*')
     ]);
 
-    if (localWriteEpoch !== startEpoch || getOfflineQueue().length > 0 || isSyncing) {
-      return null;
-    }
-
-    const localData = readLocalDataNoSave();
+    const localData = loadData();
     const hasRemoteData = (empRows && empRows.length > 0) || (catRows && catRows.length > 0) || (zoneRows && zoneRows.length > 0);
+
     if (!hasRemoteData) {
+      await pushFullSnapshotToSupabase(localData);
       return null;
     }
 
     const merged = normalizeData({
-      masterPassword: '',
-      nextCode: localData.nextCode,
+      masterPassword: (settingsRows && settingsRows[0] && settingsRows[0].master_password) || localData.masterPassword,
+      nextCode: (settingsRows && settingsRows[0] && Number(settingsRows[0].next_code)) || localData.nextCode,
       categories: (catRows && catRows.length) ? catRows.map(r => r.name) : localData.categories,
       zones: Array.isArray(zoneRows) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code, showInPortal: typeof r.show_in_portal === 'boolean' ? r.show_in_portal : undefined })) : localData.zones,
       employees: Array.isArray(empRows) ? empRows.map(mapEmpFromDb) : localData.employees,
@@ -2376,23 +1681,10 @@ async function pullFromSupabase() {
       }))
     });
 
-    if (localWriteEpoch !== startEpoch || getOfflineQueue().length > 0 || isSyncing) {
-      return null;
-    }
-
-    const nextRaw = JSON.stringify(merged);
-    const prevRaw = localStorage.getItem(STORAGE_KEY);
-    if (prevRaw === nextRaw) {
-      return null;
-    }
-    try {
-      localStorage.setItem(STORAGE_KEY, nextRaw);
-    } catch (e) {
-      console.warn('localStorage pull write warning:', e && e.message);
-    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
     return merged;
   } catch (e) {
-    console.warn('Supabase pull warning:', e && e.message);
+    console.warn('Supabase pull warning:', e.message);
     return null;
   } finally {
     isPulling = false;
@@ -2400,10 +1692,7 @@ async function pullFromSupabase() {
 }
 
 async function flushOfflineQueue() {
-  if (!navigator.onLine) {
-    updateNetStatusBadge();
-    return;
-  }
+  if (!navigator.onLine) return;
   if (isSyncing && activeSyncPromise) {
     return activeSyncPromise;
   }
@@ -2415,108 +1704,119 @@ async function flushOfflineQueue() {
   isSyncing = true;
   updateNetStatusBadge();
   activeSyncPromise = (async () => {
-    const processedIds = new Set(q.map(op => op && op.opId).filter(Boolean));
-    const remaining = [];
-    let batchErrorMsg = '';
+  const remaining = [];
+  const empUpsertOps = q.filter(op => op && op.type === 'upsert_employee' && op.emp);
+  const otherOps = q.filter(op => !op || op.type !== 'upsert_employee');
 
-    // Deduplicate operational updates per employee ID (prevents duplicate updates & Ghost Data resurrection)
-    const latestEmpPatch = new Map();
-    const logOps = [];
-    for (const op of q) {
-      if (!op || !op.type) continue;
-      if ((op.type === 'patch_employee_ops' || op.type === 'upsert_employee') && op.emp && op.emp.id) {
-        latestEmpPatch.set(String(op.emp.id), op);
-      } else if (['insert_gate_log', 'insert_zone_log', 'upsert_absence', 'clear_absence'].includes(op.type)) {
-        logOps.push(op);
+  // Batch upload employees in chunks of 50 instead of 1-by-1
+  for (let i = 0; i < empUpsertOps.length; i += 50) {
+    const chunkOps = empUpsertOps.slice(i, i + 50);
+    const payloads = chunkOps.map(op => mapEmpToDb(op.emp));
+    try {
+      await sbRest('employees?on_conflict=id', 'POST', payloads, 'resolution=merge-duplicates,return=minimal');
+    } catch (colErr) {
+      const errMsg = String(colErr && colErr.message || '');
+      if (/400/.test(errMsg)) {
+        const fallbackPayloads = payloads.map(p => {
+          const copy = Object.assign({}, p);
+          delete copy.current_airline;
+          delete copy.current_destination;
+          return copy;
+        });
+        try {
+          await sbRest('employees?on_conflict=id', 'POST', fallbackPayloads, 'resolution=merge-duplicates,return=minimal');
+        } catch (e2) {
+          if (!/Supabase HTTP 4(?!29)\d\d/.test(String(e2 && e2.message || ''))) {
+            remaining.push(...chunkOps);
+          }
+        }
+      } else if (!/Supabase HTTP 4(?!29)\d\d/.test(errMsg)) {
+        remaining.push(...chunkOps);
       }
     }
+  }
 
-    const isRetryableError = (err) => {
-      const msg = String(err && err.message || '');
-      return !/Supabase HTTP 4(?!29)\d\d/.test(msg);
-    };
-
-    // 1. Operational PATCH per employee (never re-inserts deleted employees and never overwrites Master fields)
-    for (const [empId, op] of latestEmpPatch.entries()) {
-      try {
-        await sbRest(
-          `employees?id=eq.${encodeURIComponent(empId)}`,
-          'PATCH',
-          mapEmpOperationalPatch(op.emp),
-          'return=minimal'
-        );
-      } catch (e) {
-        console.warn('Staff employee PATCH error:', empId, e && e.message);
-        if (isRetryableError(e)) {
-          remaining.push(op);
-          batchErrorMsg = 'فشل مؤقت بالمزامنة، سيتم إعادة المحاولة';
-        } else {
-          batchErrorMsg = 'تعذر تحديث حالة الموظف على السحابة';
+  for (const op of otherOps) {
+    try {
+      if (op.type === 'delete_employee') {
+        await sbRest(`employees?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
+      } else if (op.type === 'add_category') {
+        await sbRest('categories?on_conflict=name', 'POST', { name: op.name }, 'resolution=ignore-duplicates,return=minimal');
+      } else if (op.type === 'delete_category') {
+        await sbRest(`categories?name=eq.${encodeURIComponent(op.name)}`, 'DELETE', null, 'return=minimal');
+      } else if (op.type === 'add_zone') {
+        const zonePayload = { id: op.zone.id, name: op.zone.name, qr_code: op.zone.qrCode, show_in_portal: !!op.zone.showInPortal };
+        try {
+          await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            delete zonePayload.show_in_portal;
+            await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
+          } else { throw colErr; }
         }
+      } else if (op.type === 'delete_zone') {
+        await sbRest(`zones?id=eq.${encodeURIComponent(op.id)}`, 'DELETE', null, 'return=minimal');
+      } else if (op.type === 'insert_gate_log') {
+        const gatePayload = {
+          id: op.log.id,
+          emp_id: op.log.empId,
+          gate: Number(op.log.gate),
+          start_time: Number(op.log.startTime),
+          end_time: Number(op.log.endTime),
+          log_date: op.log.date,
+          airline: String(op.log.airline || ''),
+          destination: String(op.log.destination || '')
+        };
+        try {
+          await sbRest('gate_logs?on_conflict=id', 'POST', gatePayload, 'resolution=ignore-duplicates,return=minimal');
+        } catch (colErr) {
+          if (/400/.test(String(colErr && colErr.message || ''))) {
+            delete gatePayload.airline;
+            delete gatePayload.destination;
+            await sbRest('gate_logs?on_conflict=id', 'POST', gatePayload, 'resolution=ignore-duplicates,return=minimal');
+          } else { throw colErr; }
+        }
+      } else if (op.type === 'insert_zone_log') {
+        await sbRest('zone_logs?on_conflict=id', 'POST', {
+          id: op.log.id,
+          emp_id: op.log.empId,
+          zone: op.log.zone,
+          shift: op.log.shift || '',
+          start_time: Number(op.log.startTime),
+          end_time: Number(op.log.endTime),
+          log_date: op.log.date
+        }, 'resolution=ignore-duplicates,return=minimal');
+      } else if (op.type === 'upsert_absence') {
+        await sbRest('absence_logs?on_conflict=emp_id,log_date', 'POST', {
+          emp_id: op.empId,
+          log_date: op.date,
+          status: op.status
+        }, 'resolution=merge-duplicates,return=minimal');
+      } else if (op.type === 'clear_absence') {
+        await sbRest(`absence_logs?emp_id=eq.${encodeURIComponent(op.empId)}&log_date=eq.${encodeURIComponent(op.date)}`, 'DELETE', null, 'return=minimal');
+      } else if (op.type === 'update_settings') {
+        await sbRest('app_settings?on_conflict=id', 'POST', {
+          id: 'main',
+          master_password: op.masterPassword,
+          next_code: Number(op.nextCode) || 105,
+          updated_at: new Date().toISOString()
+        }, 'resolution=merge-duplicates,return=minimal');
+      }
+    } catch (e) {
+      const msg = String(e && e.message || '');
+      if (!/Supabase HTTP 4(?!29)\d\d/.test(msg)) {
+        remaining.push(op);
       }
     }
-
-    // 2. Log & absence ops
-    for (const op of logOps) {
-      try {
-        if (op.type === 'insert_gate_log') {
-          await sbRest('gate_logs?on_conflict=id', 'POST', {
-            id: op.log.id,
-            emp_id: op.log.empId,
-            gate: Number(op.log.gate),
-            start_time: Number(op.log.startTime),
-            end_time: Number(op.log.endTime),
-            log_date: op.log.date,
-            airline: String(op.log.airline || ''),
-            destination: String(op.log.destination || '')
-          }, 'resolution=ignore-duplicates,return=minimal');
-        } else if (op.type === 'insert_zone_log') {
-          await sbRest('zone_logs?on_conflict=id', 'POST', {
-            id: op.log.id,
-            emp_id: op.log.empId,
-            zone: op.log.zone,
-            shift: op.log.shift || '',
-            start_time: Number(op.log.startTime),
-            end_time: Number(op.log.endTime),
-            log_date: op.log.date
-          }, 'resolution=ignore-duplicates,return=minimal');
-        } else if (op.type === 'upsert_absence') {
-          await sbRest('absence_logs?on_conflict=emp_id,log_date', 'POST', {
-            emp_id: op.empId,
-            log_date: op.date,
-            status: op.status
-          }, 'resolution=merge-duplicates,return=minimal');
-        } else if (op.type === 'clear_absence') {
-          await sbRest(`absence_logs?emp_id=eq.${encodeURIComponent(op.empId)}&log_date=eq.${encodeURIComponent(op.date)}`, 'DELETE', null, 'return=minimal');
-        }
-      } catch (e) {
-        console.warn('Staff log sync error:', op.type, e && e.message);
-        if (isRetryableError(e)) {
-          remaining.push(op);
-          batchErrorMsg = 'فشل مؤقت برفع السجل، سيتم إعادة المحاولة';
-        } else {
-          batchErrorMsg = 'تم رفض سجل غير صالح من السحابة (' + op.type + ')';
-        }
-      }
-    }
-
-    // 3. Merge newly enqueued ops added during in-flight flush (prevents C2 race condition)
-    const latestQueue = getOfflineQueue();
-    const newlyAdded = latestQueue.filter(op => op && !processedIds.has(op.opId));
-    const mergedRemaining = [...remaining, ...newlyAdded];
-    lastSyncErrorMsg = batchErrorMsg;
-    saveOfflineQueue(mergedRemaining);
-    isSyncing = false;
-    activeSyncPromise = null;
-    updateNetStatusBadge();
-
-    if (newlyAdded.length > 0 && navigator.onLine) {
-      return flushOfflineQueue();
-    }
-    if (mergedRemaining.length === 0) {
-      const pulled = await pullFromSupabase();
-      if (pulled && typeof refreshUIOnRemoteUpdate === 'function') refreshUIOnRemoteUpdate();
-    }
+  }
+  saveOfflineQueue(remaining);
+  isSyncing = false;
+  activeSyncPromise = null;
+  updateNetStatusBadge();
+  if (remaining.length === 0) {
+    await pullFromSupabase();
+    if (typeof refreshUIOnRemoteUpdate === 'function') refreshUIOnRemoteUpdate();
+  }
   })();
   return activeSyncPromise;
 }
@@ -2524,47 +1824,73 @@ async function flushOfflineQueue() {
 function syncDataToCloud(prevData, nextData) {
   const normPrev = normalizeData(prevData || {});
   const normNext = normalizeData(nextData || {});
-  const ops = [];
 
-  const prevEmpMap = new Map((normPrev.employees || []).map(e => [e.id, e]));
-  (normNext.employees || []).forEach(emp => {
-    const pEmp = prevEmpMap.get(emp.id);
-    if (pEmp && JSON.stringify(empOperationalState(pEmp)) !== JSON.stringify(empOperationalState(emp))) {
-      ops.push({ type: 'patch_employee_ops', emp });
+  if (normPrev.masterPassword !== normNext.masterPassword || normPrev.nextCode !== normNext.nextCode) {
+    enqueueOfflineOp({ type: 'update_settings', masterPassword: normNext.masterPassword, nextCode: normNext.nextCode });
+  }
+
+  (normNext.categories || []).forEach(cat => {
+    if (!(normPrev.categories || []).includes(cat)) {
+      enqueueOfflineOp({ type: 'add_category', name: cat });
+    }
+  });
+  (normPrev.categories || []).forEach(pCat => {
+    if (!(normNext.categories || []).includes(pCat)) {
+      enqueueOfflineOp({ type: 'delete_category', name: pCat });
     }
   });
 
-  const prevLogIds = new Set((normPrev.logs || []).map(l => l.id));
+  (normNext.zones || []).forEach(z => {
+    const pZone = (normPrev.zones || []).find(pz => pz.id === z.id);
+    if (!pZone || JSON.stringify(pZone) !== JSON.stringify(z)) {
+      enqueueOfflineOp({ type: 'add_zone', zone: z });
+    }
+  });
+  (normPrev.zones || []).forEach(pz => {
+    if (!(normNext.zones || []).some(z => z.id === pz.id)) {
+      enqueueOfflineOp({ type: 'delete_zone', id: pz.id });
+    }
+  });
+
+  (normNext.employees || []).forEach(emp => {
+    const pEmp = (normPrev.employees || []).find(pe => pe.id === emp.id);
+    if (!pEmp || JSON.stringify(pEmp) !== JSON.stringify(emp)) {
+      enqueueOfflineOp({ type: 'upsert_employee', emp });
+    }
+  });
+  (normPrev.employees || []).forEach(pe => {
+    if (!(normNext.employees || []).some(e => e.id === pe.id)) {
+      enqueueOfflineOp({ type: 'delete_employee', id: pe.id });
+    }
+  });
+
   (normNext.logs || []).forEach(log => {
-    if (!prevLogIds.has(log.id)) ops.push({ type: 'insert_gate_log', log });
+    if (!(normPrev.logs || []).some(pl => pl.id === log.id)) {
+      enqueueOfflineOp({ type: 'insert_gate_log', log });
+    }
   });
 
-  const prevZoneLogIds = new Set((normPrev.zoneLogs || []).map(l => l.id));
   (normNext.zoneLogs || []).forEach(zlog => {
-    if (!prevZoneLogIds.has(zlog.id)) ops.push({ type: 'insert_zone_log', log: zlog });
+    if (!(normPrev.zoneLogs || []).some(pzl => pzl.id === zlog.id)) {
+      enqueueOfflineOp({ type: 'insert_zone_log', log: zlog });
+    }
   });
 
-  const prevAbsMap = new Map((normPrev.absenceLogs || []).map(a => [`${a.empId}__${a.date}`, a.status]));
-  const nextAbsKeys = new Set();
   (normNext.absenceLogs || []).forEach(abs => {
-    const k = `${abs.empId}__${abs.date}`;
-    nextAbsKeys.add(k);
-    if (prevAbsMap.get(k) !== abs.status) {
-      ops.push({ type: 'upsert_absence', empId: abs.empId, date: abs.date, status: abs.status });
+    const pAbs = (normPrev.absenceLogs || []).find(pa => pa.empId === abs.empId && pa.date === abs.date);
+    if (!pAbs || pAbs.status !== abs.status) {
+      enqueueOfflineOp({ type: 'upsert_absence', empId: abs.empId, date: abs.date, status: abs.status });
     }
   });
   (normPrev.absenceLogs || []).forEach(pAbs => {
-    const k = `${pAbs.empId}__${pAbs.date}`;
-    if (!nextAbsKeys.has(k)) {
-      ops.push({ type: 'clear_absence', empId: pAbs.empId, date: pAbs.date });
+    if (!(normNext.absenceLogs || []).some(abs => abs.empId === pAbs.empId && abs.date === pAbs.date)) {
+      enqueueOfflineOp({ type: 'clear_absence', empId: pAbs.empId, date: pAbs.date });
     }
   });
 
-  if (ops.length > 0) {
-    enqueueOfflineOps(ops);
-    flushOfflineQueue();
-  }
+  flushOfflineQueue();
 }
+
 
 async function forceCloudRefresh() {
   if (!navigator.onLine) {
@@ -2584,34 +1910,6 @@ async function forceCloudRefresh() {
     refreshUIOnRemoteUpdate();
   }
   alert('تم تحديث البيانات من السحابة بنجاح');
-}
-
-async function runMaintenanceRestart() {
-  if (!confirm('سيتم تنظيف الكاش المؤقت وإعادة تشغيل البرنامج وسحب أحدث نسخة وبيانات من السحابة دون حذف بياناتك. هل تريد المتابعة؟')) return;
-  try {
-    if (navigator.onLine) {
-      await flushOfflineQueue();
-      if (getOfflineQueue().length > 0) {
-        if (!confirm('توجد عمليات لم تُرفع بعد إلى السحابة. هل تريد المتابعة بإعادة التشغيل على أي حال (ستبقى العمليات محفوظة محلياً)؟')) {
-          return;
-        }
-      } else {
-        await pullFromSupabase();
-      }
-    }
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map(k => caches.delete(k)));
-    }
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.unregister()));
-    }
-  } catch (e) {
-    console.warn('Maintenance restart warning:', e && e.message);
-  }
-  const base = window.location.pathname || './staff.html';
-  window.location.replace(base + '?r=' + Date.now());
 }
 
 window.addEventListener('online', () => {
@@ -2650,22 +1948,13 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
   tryAutoRestoreEmployeeSession();
   realtimePollTimer = setInterval(async () => {
-    if (!currentUserId || document.hidden) return;
     if (navigator.onLine && getOfflineQueue().length === 0) {
       const updated = await pullFromSupabase();
       if (updated && typeof refreshUIOnRemoteUpdate === 'function') {
         refreshUIOnRemoteUpdate();
       }
     }
-  }, 10000);
-  document.addEventListener('visibilitychange', async () => {
-    if (!document.hidden && currentUserId && navigator.onLine && getOfflineQueue().length === 0) {
-      const updated = await pullFromSupabase();
-      if (updated && typeof refreshUIOnRemoteUpdate === 'function') {
-        refreshUIOnRemoteUpdate();
-      }
-    }
-  });
+  }, 5000);
 });
 
 window.addEventListener('storage', () => {
