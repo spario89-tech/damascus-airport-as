@@ -426,6 +426,95 @@
       text-align: center;
       font-weight: 700;
     }
+    .sup-date-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      justify-content: space-between;
+    }
+    .sup-date-badge {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      color: var(--primary);
+      border: 1px solid var(--accent);
+    }
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .task-card {
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      background: #FAF8F5;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .task-card.task-active {
+      border-right-color: var(--primary);
+      background: var(--zone-bg);
+    }
+    .task-card.task-done {
+      border-right-color: var(--avail-border);
+      background: var(--avail-bg);
+    }
+    .task-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .task-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--primary);
+      border: 1px solid var(--accent);
+    }
+    .task-chip.chip-active {
+      background: var(--zone-bg);
+      color: var(--zone-text);
+      border-color: var(--primary);
+    }
+    .task-chip.chip-done {
+      background: var(--avail-bg);
+      color: var(--avail-text);
+      border-color: var(--avail-border);
+    }
+    .task-chip-del {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 3px;
+      min-height: auto;
+      line-height: 1;
+      font-size: 14px;
+    }
+    .emp-tasks-preview {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #FAF8F5;
+      border: 1px dashed var(--accent);
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+    }
 
     .stats-bar {
       display: grid;
@@ -670,6 +759,18 @@
 
 
   <div id="supervisorPanel" class="hidden">
+    <div class="card">
+      <div class="sup-date-bar">
+        <div class="row-inline">
+          <label for="supShiftDate" style="margin:0; font-weight:700; color:var(--primary);">تاريخ المناوبة:</label>
+          <input type="date" id="supShiftDate" onchange="onSupShiftDateChange()" style="max-width:170px;" />
+          <button type="button" onclick="setSupShiftDatePreset(0)">اليوم</button>
+          <button type="button" class="btn-primary" onclick="setSupShiftDatePreset(1)">غداً (تجهيز مسبق)</button>
+        </div>
+        <span id="supShiftDateHint" class="sup-date-badge">مناوبة اليوم الحالية</span>
+      </div>
+    </div>
+
     <div class="stats-bar">
       <div class="stat-box">موظفو الفئة<strong id="statTotal">0</strong></div>
       <div class="stat-box" style="border-color:var(--avail-border); color:var(--avail-text);">متاح حالياً<strong id="statAvail">0</strong></div>
@@ -678,16 +779,18 @@
     </div>
 
     <div class="card">
-      <div class="card-title">توزيع المواقع</div>
+      <div class="card-title">توزيع المواقع والمهام</div>
       <div class="row-inline">
-        <select id="zoneEmpSelect" style="max-width:220px;"></select>
+        <input type="text" id="zoneEmpSearch" placeholder="بحث باسم أو رمز الموظف..." oninput="renderSupervisorControls()" style="max-width:210px;" />
+        <select id="zoneEmpSelect" onchange="renderSelectedEmpTasksPreview()" style="max-width:230px;"></select>
         <select id="zonePlaceSelect" style="max-width:190px;"></select>
         <select id="zoneShiftSelect" style="max-width:150px;">
           <option value="نوبة أولى">نوبة أولى</option>
           <option value="نوبة ثانية">نوبة ثانية</option>
         </select>
-        <button type="button" class="btn-primary" onclick="assignEmployeeZone()">تثبيت التوزيع</button>
+        <button type="button" class="btn-primary" onclick="assignEmployeeZone()">إضافة / تثبيت مهمة</button>
       </div>
+      <div id="selectedEmpTasksPreview" class="emp-tasks-preview hidden"></div>
     </div>
 
     <div class="card">
@@ -708,7 +811,7 @@
       <div class="card-title">
         <span>حالة موظفي <span id="supCategoryTitle"></span></span>
         <div class="row-inline">
-          <input type="text" id="supTableSearch" placeholder="بحث في الجدول..." oninput="renderSupervisorTable()" style="max-width:190px;" />
+          <input type="text" id="supTableSearch" placeholder="بحث بالاسم أو الرمز..." oninput="renderSupervisorTable()" style="max-width:190px;" />
           <select id="statusFilter" onchange="renderSupervisorTable()" style="max-width:185px;">
             <option value="all">الكل (المتاح أولاً)</option>
             <option value="avail">متاح فقط</option>
@@ -725,7 +828,7 @@
               <th>اسم الموظف</th>
               <th>الرمز</th>
               <th>الحالة</th>
-              <th>الموقع / النوبة</th>
+              <th>المواقع / المهام</th>
               <th>البوابات</th>
               <th>الساعات</th>
               <th>إجراء</th>
@@ -741,15 +844,22 @@
     <div id="empAwayAlert" class="away-alert hidden"></div>
 
     <div id="zoneAssignmentBox" class="zone-panel hidden">
-      <h3>توزيعك اليوم: <span id="myZoneName"></span> — <span id="myZoneShift"></span></h3>
-      <div id="myZoneStatusText" style="margin-bottom:12px; font-weight:bold;"></div>
-      <div id="myZoneTimerRow" class="hidden" style="margin-bottom:12px; font-size:15px;">
-        المدة المنقضية في الموقع: <strong id="myZoneTimer">00:00:00</strong>
+      <div id="zoneSingleHeader">
+        <h3>توزيعك اليوم: <span id="myZoneName"></span> — <span id="myZoneShift"></span></h3>
+        <div id="myZoneStatusText" style="margin-bottom:12px; font-weight:bold;"></div>
+        <div id="myZoneTimerRow" class="hidden" style="margin-bottom:12px; font-size:15px;">
+          المدة المنقضية في الموقع: <strong id="myZoneTimer">00:00:00</strong>
+        </div>
+        <div class="row-inline">
+          <button type="button" id="btnStartZoneQr" class="btn-success" style="padding:10px 18px; font-size:14px;" onclick="openQrScanner('start')">مباشرة (QR)</button>
+          <button type="button" id="btnEndZoneDirect" class="btn-danger hidden" style="padding:10px 18px; font-size:14px;" onclick="endQuickZone()">إنهاء المهمة</button>
+          <button type="button" id="btnEndZoneQr" class="btn-danger hidden" style="padding:10px 18px; font-size:14px;" onclick="openQrScanner('end')">إنهاء (QR)</button>
+        </div>
       </div>
-      <div class="row-inline">
-        <button type="button" id="btnStartZoneQr" class="btn-success" style="padding:10px 18px; font-size:14px;" onclick="openQrScanner('start')">مباشرة (QR)</button>
-        <button type="button" id="btnEndZoneDirect" class="btn-danger hidden" style="padding:10px 18px; font-size:14px;" onclick="endQuickZone()">إنهاء المهمة</button>
-        <button type="button" id="btnEndZoneQr" class="btn-danger hidden" style="padding:10px 18px; font-size:14px;" onclick="openQrScanner('end')">إنهاء (QR)</button>
+
+      <div id="zoneTasksContainer" class="hidden">
+        <h3 style="margin-bottom:6px;">مهامك المثبّتة لنوبة اليوم (<span id="empShiftDateLabel"></span>)</h3>
+        <div id="zoneTasksList" class="task-list"></div>
       </div>
 
       <div id="qrInlineScanner" class="lens-scanner-box hidden">
@@ -874,6 +984,111 @@ function makeUniqueLogId(prefix, empId) {
   return `${prefix}_${safeEmp}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function normSearchText(v) {
+  return String(v || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .toLowerCase();
+}
+
+function shiftDayOffsetStr(daysOffset = 0) {
+  return shiftDayStr(Date.now() + (Number(daysOffset) || 0) * 86400000);
+}
+
+function formatClockShort(tsMs) {
+  if (!tsMs) return '';
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Damascus',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).format(new Date(tsMs));
+  } catch (e) {
+    const d = new Date(Number(tsMs) + 3 * 3600000);
+    return d.toISOString().slice(11, 16);
+  }
+}
+
+function normalizeZoneTasks(emp, sd) {
+  const raw = Array.isArray(emp && emp.zoneTasks) ? emp.zoneTasks : [];
+  const cleaned = [];
+  const seenIds = new Set();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const zone = String(item.zone || '').trim();
+    const date = String(item.date || '').trim();
+    if (!zone || !date) continue;
+    const isActive = item.status === 'active' && typeof item.activeStart === 'number' && Number.isFinite(item.activeStart);
+    // Keep tasks for current 24h shift day, future pre-scheduled days, or still actively running across rollover
+    if (date < sd && !isActive) continue;
+    let id = String(item.id || '').trim();
+    if (!id || seenIds.has(id)) {
+      id = `zt_${cleaned.length}_${date}_${zone.slice(0, 12)}`;
+    }
+    seenIds.add(id);
+    const status = isActive ? 'active' : (item.status === 'done' ? 'done' : 'pending');
+    cleaned.push({
+      id,
+      zone,
+      shift: String(item.shift || 'نوبة أولى').trim() || 'نوبة أولى',
+      date,
+      status,
+      activeStart: isActive ? Number(item.activeStart) : null,
+      completedAt: (status === 'done' && typeof item.completedAt === 'number' && Number.isFinite(item.completedAt)) ? Number(item.completedAt) : null,
+      lastDurationMs: (status === 'done' && typeof item.lastDurationMs === 'number' && Number.isFinite(item.lastDurationMs)) ? Math.max(0, Number(item.lastDurationMs)) : 0
+    });
+  }
+  // Backward compatibility: migrate legacy single assignedZone if zoneTasks is empty
+  const hasActiveZone = typeof emp.zoneActiveStart === 'number' && Number.isFinite(emp.zoneActiveStart);
+  const legacyDate = String(emp.assignedDate || '').trim();
+  const isQuick = emp.assignedShift === 'مباشر';
+  if (cleaned.length === 0 && emp.assignedZone && !isQuick && ((legacyDate && legacyDate >= sd) || hasActiveZone)) {
+    cleaned.push({
+      id: `zt_legacy_${String(emp.id || 'emp')}`,
+      zone: String(emp.assignedZone),
+      shift: String(emp.assignedShift || 'نوبة أولى'),
+      date: legacyDate || sd,
+      status: hasActiveZone ? 'active' : 'pending',
+      activeStart: hasActiveZone ? Number(emp.zoneActiveStart) : null,
+      completedAt: null,
+      lastDurationMs: 0
+    });
+  }
+  return cleaned;
+}
+
+function syncLegacyZoneFieldsFromTasks(emp, sd) {
+  if (!emp) return;
+  const activeQuick = emp.assignedShift === 'مباشر' && typeof emp.zoneActiveStart === 'number' && Number.isFinite(emp.zoneActiveStart);
+  if (activeQuick) return;
+  const tasks = Array.isArray(emp.zoneTasks) ? emp.zoneTasks : [];
+  const activeTask = tasks.find(t => t.status === 'active' && typeof t.activeStart === 'number');
+  if (activeTask) {
+    emp.assignedZone = activeTask.zone;
+    emp.assignedShift = activeTask.shift || 'نوبة أولى';
+    emp.assignedDate = activeTask.date || sd;
+    emp.zoneActiveStart = activeTask.activeStart;
+    return;
+  }
+  const todayTasks = tasks.filter(t => t.date === sd);
+  const primary = todayTasks.find(t => t.status === 'pending') || todayTasks[0] || null;
+  if (primary) {
+    emp.assignedZone = primary.zone;
+    emp.assignedShift = primary.shift || 'نوبة أولى';
+    emp.assignedDate = primary.date;
+    emp.zoneActiveStart = null;
+  } else {
+    emp.assignedZone = '';
+    emp.assignedShift = '';
+    emp.assignedDate = '';
+    emp.zoneActiveStart = null;
+  }
+}
+
 function normalizeData(rawObj) {
   const def = getDefaultData();
   const data = Object.assign({}, def, rawObj || {});
@@ -891,8 +1106,10 @@ function normalizeData(rawObj) {
       : '';
     const hasValidAbsence = emp.absenceStatus && ABSENCE_TYPES.includes(emp.absenceStatus) && (emp.absenceDate === sd || emp.absenceDate === t);
     const hasActiveZone = typeof emp.zoneActiveStart === 'number' && Number.isFinite(emp.zoneActiveStart);
-    const hasValidZone = !!(emp.assignedZone && (emp.assignedDate === sd || hasActiveZone));
-    return Object.assign({}, emp, {
+    const zoneTasks = normalizeZoneTasks(emp, sd);
+    const isActiveQuick = emp.assignedShift === 'مباشر' && hasActiveZone && !!emp.assignedZone;
+    const hasValidZone = !!(emp.assignedZone && ((emp.assignedDate && emp.assignedDate >= sd) || hasActiveZone));
+    const normEmp = Object.assign({}, emp, {
       category: cat,
       isSupervisor: isSup,
       supervisorCategory: supCat,
@@ -901,8 +1118,13 @@ function normalizeData(rawObj) {
       assignedZone: hasValidZone ? emp.assignedZone : '',
       assignedShift: hasValidZone ? (emp.assignedShift || 'نوبة أولى') : '',
       assignedDate: hasValidZone ? emp.assignedDate : '',
-      zoneActiveStart: (hasValidZone && hasActiveZone) ? emp.zoneActiveStart : null
+      zoneActiveStart: (hasValidZone && hasActiveZone) ? emp.zoneActiveStart : null,
+      zoneTasks
     });
+    if (!isActiveQuick) {
+      syncLegacyZoneFieldsFromTasks(normEmp, sd);
+    }
+    return normEmp;
   });
   if (!Array.isArray(data.zones) || data.zones.length === 0) {
     data.zones = DEFAULT_ZONES.map(z => Object.assign({}, z));
@@ -1168,43 +1390,92 @@ function renderAll() {
     awayAlert.classList.add('hidden');
   }
 
+  const sd = shiftDayStr();
   const zoneBox = document.getElementById('zoneAssignmentBox');
+  const zoneSingleHeader = document.getElementById('zoneSingleHeader');
+  const zoneTasksContainer = document.getElementById('zoneTasksContainer');
+  const zoneTasksList = document.getElementById('zoneTasksList');
+  const empShiftDateLabel = document.getElementById('empShiftDateLabel');
   const gatesLockedNote = document.getElementById('gatesLockedNote');
   const grid = document.getElementById('gatesGrid');
-  const hasAssignedZone = !!me.assignedZone;
-  const isInZoneNow = !!(hasAssignedZone && me.zoneActiveStart);
 
-  if (hasAssignedZone && !me.absenceStatus) {
+  const myTodayTasks = (Array.isArray(me.zoneTasks) ? me.zoneTasks : []).filter(t => t.date === sd || t.status === 'active');
+  const activeTask = myTodayTasks.find(t => t.status === 'active' && t.activeStart);
+  const isActiveQuick = !!(me.assignedShift === 'مباشر' && me.zoneActiveStart && me.assignedZone);
+  const isInZoneNow = !!(isActiveQuick || activeTask || (me.assignedZone && me.zoneActiveStart));
+  const portalZoneNames = (data.zones || []).filter(z => z.showInPortal).map(z => z.name);
+
+  if (!me.absenceStatus && (isActiveQuick || myTodayTasks.length > 0)) {
     zoneBox.classList.remove('hidden');
-    document.getElementById('myZoneName').textContent = me.assignedZone;
-    document.getElementById('myZoneShift').textContent = me.assignedShift || '';
-    const btnStartQr = document.getElementById('btnStartZoneQr');
-    const btnEndQr = document.getElementById('btnEndZoneQr');
-    const btnEndDirect = document.getElementById('btnEndZoneDirect');
-    const portalZoneNames = (data.zones || []).filter(z => z.showInPortal).map(z => z.name);
-    const isQuickZone = me.assignedShift === 'مباشر' || portalZoneNames.includes(me.assignedZone);
-    if (isInZoneNow) {
-      document.getElementById('myZoneStatusText').textContent = 'الحالة: مباشر بالعمل حالياً في المنطقة';
-      document.getElementById('myZoneTimerRow').classList.remove('hidden');
-      const ztEl = document.getElementById('myZoneTimer');
-      ztEl.textContent = formatDuration(Date.now() - me.zoneActiveStart);
-      ztEl.setAttribute('data-start', String(me.zoneActiveStart));
-      btnStartQr.classList.add('hidden');
-      if (btnEndDirect) btnEndDirect.classList.toggle('hidden', !isQuickZone);
-      btnEndQr.classList.toggle('hidden', isQuickZone);
-    } else {
-      document.getElementById('myZoneStatusText').textContent = me.currentGate
-        ? 'الحالة: خارج الموقع (مشغول حالياً على بوابة — أنهِ البوابة قبل المباشرة في الموقع)'
-        : 'الحالة: خارج الموقع حالياً — يمكنك استلام بوابات، أو مسح QR عند المباشرة في الموقع';
-      document.getElementById('myZoneTimerRow').classList.add('hidden');
-      document.getElementById('myZoneTimer').removeAttribute('data-start');
-      btnStartQr.classList.remove('hidden');
-      btnStartQr.disabled = !!me.currentGate;
-      if (btnEndDirect) btnEndDirect.classList.add('hidden');
-      btnEndQr.classList.add('hidden');
+
+    if (zoneSingleHeader) {
+      if (isActiveQuick) {
+        zoneSingleHeader.classList.remove('hidden');
+        document.getElementById('myZoneName').textContent = me.assignedZone;
+        document.getElementById('myZoneShift').textContent = me.assignedShift || 'مباشر';
+        document.getElementById('myZoneStatusText').textContent = 'الحالة: مباشر بالعمل حالياً في المنطقة';
+        document.getElementById('myZoneTimerRow').classList.remove('hidden');
+        const ztEl = document.getElementById('myZoneTimer');
+        ztEl.textContent = formatDuration(Date.now() - me.zoneActiveStart);
+        ztEl.setAttribute('data-start', String(me.zoneActiveStart));
+        document.getElementById('btnStartZoneQr').classList.add('hidden');
+        document.getElementById('btnEndZoneDirect').classList.remove('hidden');
+        document.getElementById('btnEndZoneQr').classList.add('hidden');
+      } else {
+        zoneSingleHeader.classList.add('hidden');
+        const ztEl = document.getElementById('myZoneTimer');
+        if (ztEl) ztEl.removeAttribute('data-start');
+      }
+    }
+
+    if (zoneTasksContainer && zoneTasksList) {
+      if (myTodayTasks.length > 0) {
+        zoneTasksContainer.classList.remove('hidden');
+        if (empShiftDateLabel) empShiftDateLabel.textContent = sd;
+        zoneTasksList.innerHTML = myTodayTasks.map(task => {
+          const isQuickTask = portalZoneNames.includes(task.zone);
+          if (task.status === 'active' && task.activeStart) {
+            const endBtn = isQuickTask
+              ? `<button type="button" class="btn-danger" onclick="endQuickZone('${escapeAttr(task.id)}')">إنهاء المهمة</button>`
+              : `<button type="button" class="btn-danger" onclick="openQrScanner('end','${escapeAttr(task.id)}')">إنهاء (QR)</button>`;
+            return `<div class="task-card task-active">
+              <div>
+                <div style="font-weight:700; color:var(--primary); font-size:15px;">${escapeHtml(task.zone)} — <span style="color:var(--muted);">${escapeHtml(task.shift)}</span></div>
+                <div style="margin-top:4px; font-size:13.5px;">جاري العمل: <strong class="live-timer" data-start="${task.activeStart}">${formatDuration(Date.now() - task.activeStart)}</strong></div>
+              </div>
+              <div class="row-inline">${endBtn}</div>
+            </div>`;
+          }
+          if (task.status === 'done') {
+            const doneTime = task.completedAt ? formatClockShort(task.completedAt) : '';
+            const doneDur = task.lastDurationMs ? `${formatHoursDecimal(task.lastDurationMs)} ساعة` : '';
+            const meta = [doneTime ? `أُنجزت ${doneTime}` : '', doneDur].filter(Boolean).join(' • ');
+            return `<div class="task-card task-done">
+              <div>
+                <div style="font-weight:700; color:var(--avail-text); font-size:15px;">${escapeHtml(task.zone)} — <span style="color:var(--muted);">${escapeHtml(task.shift)}</span></div>
+                ${meta ? `<div style="margin-top:3px; font-size:12.5px; color:var(--muted);">${escapeHtml(meta)}</div>` : ''}
+              </div>
+              <span class="badge" style="color:var(--avail-text);">✓ تم التنفيذ</span>
+            </div>`;
+          }
+          const disableStart = !!(me.currentGate || isInZoneNow);
+          return `<div class="task-card">
+            <div>
+              <div style="font-weight:700; color:var(--primary); font-size:15px;">${escapeHtml(task.zone)} — <span style="color:var(--muted);">${escapeHtml(task.shift)}</span></div>
+              <div style="margin-top:3px; font-size:12.5px; color:var(--muted);">${me.currentGate ? 'أنهِ البوابة الحالية قبل المباشرة في الموقع' : (isInZoneNow ? 'أنهِ المهمة الجارية أولاً' : 'بانتظار المباشرة — امسح QR عند الوصول للموقع')}</div>
+            </div>
+            <button type="button" class="btn-success" ${disableStart ? 'disabled' : ''} onclick="openQrScanner('start','${escapeAttr(task.id)}')">مباشرة (QR)</button>
+          </div>`;
+        }).join('');
+      } else {
+        zoneTasksContainer.classList.add('hidden');
+        zoneTasksList.innerHTML = '';
+      }
     }
   } else {
     zoneBox.classList.add('hidden');
+    if (zoneTasksContainer) zoneTasksContainer.classList.add('hidden');
+    if (zoneTasksList) zoneTasksList.innerHTML = '';
     const ztEl = document.getElementById('myZoneTimer');
     if (ztEl) ztEl.removeAttribute('data-start');
   }
@@ -1273,6 +1544,7 @@ function renderAll() {
   if (currentRole === 'sup') {
     const supCat = me.supervisorCategory || me.category;
     document.getElementById('supCategoryTitle').textContent = supCat;
+    ensureSupShiftDateInitialized();
     renderSupervisorControls(data, supCat);
     renderSupervisorTable(data, supCat);
   }
@@ -1291,10 +1563,34 @@ function startQuickZone(zoneName) {
   renderAll();
 }
 
-function endQuickZone() {
+function endQuickZone(taskId) {
   const data = loadData();
   const me = data.employees.find(e => e.id === currentUserId);
-  if (!me || !me.zoneActiveStart || !me.assignedZone) return;
+  if (!me) return;
+  const now = Date.now();
+  if (taskId) {
+    const task = (me.zoneTasks || []).find(t => t.id === taskId && t.status === 'active' && t.activeStart);
+    if (!task) return;
+    const startTs = task.activeStart;
+    data.zoneLogs.push({
+      id: makeUniqueLogId('zl', me.id),
+      empId: me.id,
+      zone: task.zone,
+      shift: task.shift || 'نوبة أولى',
+      startTime: startTs,
+      endTime: now,
+      date: shiftDayStr(startTs)
+    });
+    task.status = 'done';
+    task.activeStart = null;
+    task.completedAt = now;
+    task.lastDurationMs = Math.max(0, now - startTs);
+    syncLegacyZoneFieldsFromTasks(me, shiftDayStr());
+    saveData(data);
+    renderAll();
+    return;
+  }
+  if (!me.zoneActiveStart || !me.assignedZone) return;
   const startTs = me.zoneActiveStart;
   data.zoneLogs.push({
     id: makeUniqueLogId('zl', me.id),
@@ -1302,7 +1598,7 @@ function endQuickZone() {
     zone: me.assignedZone,
     shift: me.assignedShift || 'مباشر',
     startTime: startTs,
-    endTime: Date.now(),
+    endTime: now,
     date: shiftDayStr(startTs)
   });
   me.zoneActiveStart = null;
@@ -1311,6 +1607,7 @@ function endQuickZone() {
     me.assignedShift = '';
     me.assignedDate = '';
   }
+  syncLegacyZoneFieldsFromTasks(me, shiftDayStr());
   saveData(data);
   renderAll();
 }
@@ -1391,6 +1688,7 @@ function endGateShift() {
 
 let qrScannerInstance = null;
 let qrScanAction = null;
+let qrScanTaskId = null;
 let nativeMediaStream = null;
 let nativeScanLoopId = null;
 let qrHandledOnce = false;
@@ -1398,25 +1696,36 @@ let activeBarcodeDetector = null;
 let fallbackQrDecoder = null;
 let activeCameraVideo = null;
 
-function openQrScanner(action) {
+function openQrScanner(action, taskId = '') {
   try {
+    const data = loadData();
+    const me = data.employees.find(e => e.id === currentUserId);
     if (action === 'start') {
-      const data = loadData();
-      const me = data.employees.find(e => e.id === currentUserId);
       if (me && me.currentGate) {
         alert('يرجى إنهاء البوابة الحالية أولاً قبل المباشرة في الموقع الثابت');
         return;
       }
+      if (me && me.zoneActiveStart) {
+        alert('يرجى إنهاء المهمة الجارية حالياً قبل المباشرة في موقع آخر');
+        return;
+      }
     }
     qrScanAction = action;
+    qrScanTaskId = taskId || '';
     qrHandledOnce = false;
+    const targetTask = me && Array.isArray(me.zoneTasks)
+      ? (me.zoneTasks.find(t => t.id === qrScanTaskId)
+        || me.zoneTasks.find(t => action === 'end' ? t.status === 'active' : (t.date === shiftDayStr() && t.status === 'pending')))
+      : null;
+    if (targetTask) qrScanTaskId = targetTask.id;
     const titleEl = document.getElementById('qrModalTitle');
     const errEl = document.getElementById('qrErrorMsg');
     const readerEl = document.getElementById('qrReader');
     const boxEl = document.getElementById('qrInlineScanner');
     if (!boxEl) return;
     if (titleEl) {
-      titleEl.textContent = action === 'start' ? 'عدسة المسح — مباشرة العمل' : 'عدسة المسح — إنهاء العمل';
+      const zLabel = targetTask ? ` (${targetTask.zone})` : '';
+      titleEl.textContent = (action === 'start' ? 'عدسة المسح — مباشرة العمل' : 'عدسة المسح — إنهاء العمل') + zLabel;
     }
     if (errEl) {
       errEl.classList.add('hidden');
@@ -1590,14 +1899,24 @@ function handleScannedQr(scannedText) {
   const data = loadData();
   const me = data.employees.find(e => e.id === currentUserId);
   const errEl = document.getElementById('qrErrorMsg');
-  if (!me || !me.assignedZone) {
+  const sd = shiftDayStr();
+  if (!me) {
     closeQrScanner();
     return;
   }
-  const zoneObj = data.zones.find(z => z.name === me.assignedZone);
+  const tasks = Array.isArray(me.zoneTasks) ? me.zoneTasks : [];
+  let targetTask = tasks.find(t => t.id === qrScanTaskId)
+    || tasks.find(t => qrScanAction === 'end' ? (t.status === 'active' && t.activeStart) : (t.date === sd && t.status === 'pending'));
+  const expectedZone = targetTask ? targetTask.zone : me.assignedZone;
+
+  if (!expectedZone) {
+    closeQrScanner();
+    return;
+  }
+  const zoneObj = data.zones.find(z => z.name === expectedZone);
   if (!zoneObj || code.toUpperCase() !== zoneObj.qrCode.toUpperCase()) {
     qrHandledOnce = false;
-    errEl.textContent = `رمز QR غير مطابق لموقعك المخصص (${me.assignedZone})!`;
+    errEl.textContent = `رمز QR غير مطابق لموقعك المخصص (${expectedZone})!`;
     errEl.classList.remove('hidden'); errEl.style.display = 'block';
     if (activeBarcodeDetector && nativeMediaStream) {
       nativeScanLoopId = setTimeout(async function retryTick() {
@@ -1621,13 +1940,39 @@ function handleScannedQr(scannedText) {
     return;
   }
 
+  const now = Date.now();
   if (qrScanAction === 'start') {
-    me.zoneActiveStart = Date.now();
+    if (targetTask) {
+      targetTask.status = 'active';
+      targetTask.activeStart = now;
+      me.zoneTasks = tasks;
+      syncLegacyZoneFieldsFromTasks(me, sd);
+    } else {
+      me.zoneActiveStart = now;
+    }
     saveData(data);
     closeQrScanner();
     renderAll();
   } else if (qrScanAction === 'end') {
-    if (me.zoneActiveStart) {
+    if (targetTask && targetTask.activeStart) {
+      const startTs = targetTask.activeStart;
+      data.zoneLogs.push({
+        id: makeUniqueLogId('zl', me.id),
+        empId: me.id,
+        zone: targetTask.zone,
+        shift: targetTask.shift || '',
+        startTime: startTs,
+        endTime: now,
+        date: shiftDayStr(startTs)
+      });
+      targetTask.status = 'done';
+      targetTask.activeStart = null;
+      targetTask.completedAt = now;
+      targetTask.lastDurationMs = Math.max(0, now - startTs);
+      me.zoneTasks = tasks;
+      syncLegacyZoneFieldsFromTasks(me, sd);
+      saveData(data);
+    } else if (me.zoneActiveStart) {
       const startTs = me.zoneActiveStart;
       data.zoneLogs.push({
         id: makeUniqueLogId('zl', me.id),
@@ -1635,15 +1980,16 @@ function handleScannedQr(scannedText) {
         zone: me.assignedZone,
         shift: me.assignedShift || '',
         startTime: startTs,
-        endTime: Date.now(),
+        endTime: now,
         date: shiftDayStr(startTs)
       });
       me.zoneActiveStart = null;
-      if (me.assignedDate && me.assignedDate !== shiftDayStr()) {
+      if (me.assignedDate && me.assignedDate !== sd) {
         me.assignedZone = '';
         me.assignedShift = '';
         me.assignedDate = '';
       }
+      syncLegacyZoneFieldsFromTasks(me, sd);
       saveData(data);
     }
     closeQrScanner();
@@ -1651,19 +1997,76 @@ function handleScannedQr(scannedText) {
   }
 }
 
+function getSelectedSupShiftDate() {
+  const el = document.getElementById('supShiftDate');
+  const val = el && el.value ? String(el.value).trim() : '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : shiftDayStr();
+}
+
+function updateSupShiftDateHint() {
+  const hint = document.getElementById('supShiftDateHint');
+  if (!hint) return;
+  const sel = getSelectedSupShiftDate();
+  const sd = shiftDayStr();
+  const tomorrow = shiftDayOffsetStr(1);
+  if (sel === sd) {
+    hint.textContent = `مناوبة اليوم الحالية (${sel})`;
+  } else if (sel === tomorrow) {
+    hint.textContent = `تجهيز مسبق ليوم غد (${sel})`;
+  } else if (sel > sd) {
+    hint.textContent = `تجهيز مسبق ليوم (${sel})`;
+  } else {
+    hint.textContent = `عرض تاريخ (${sel})`;
+  }
+}
+
+function ensureSupShiftDateInitialized() {
+  const el = document.getElementById('supShiftDate');
+  if (el && !el.value) {
+    el.value = shiftDayStr();
+  }
+  updateSupShiftDateHint();
+}
+
+function setSupShiftDatePreset(daysOffset) {
+  const el = document.getElementById('supShiftDate');
+  if (el) el.value = shiftDayOffsetStr(daysOffset);
+  onSupShiftDateChange();
+}
+
+function onSupShiftDateChange() {
+  updateSupShiftDateHint();
+  renderAll();
+}
+
 function assignEmployeeZone() {
   const empId = document.getElementById('zoneEmpSelect').value;
   const zoneName = document.getElementById('zonePlaceSelect').value;
   const shiftName = document.getElementById('zoneShiftSelect').value;
+  const targetDate = getSelectedSupShiftDate();
+  const sd = shiftDayStr();
   if (!empId) return;
 
   const data = loadData();
   const emp = data.employees.find(e => e.id === empId);
   if (!emp) return;
+  if (!Array.isArray(emp.zoneTasks)) emp.zoneTasks = [];
 
   if (!zoneName) {
-    // Clear zone assignment -> back to gates pool
-    if (emp.zoneActiveStart) {
+    // Clear tasks for the selected shift date -> back to gates pool
+    const activeForDate = emp.zoneTasks.find(t => t.date === targetDate && t.status === 'active' && t.activeStart);
+    if (activeForDate) {
+      const startTs = activeForDate.activeStart;
+      data.zoneLogs.push({
+        id: makeUniqueLogId('zl', emp.id),
+        empId: emp.id,
+        zone: activeForDate.zone,
+        shift: activeForDate.shift || '',
+        startTime: startTs,
+        endTime: Date.now(),
+        date: shiftDayStr(startTs)
+      });
+    } else if (targetDate === sd && emp.zoneActiveStart && emp.assignedShift === 'مباشر') {
       const startTs = emp.zoneActiveStart;
       data.zoneLogs.push({
         id: makeUniqueLogId('zl', emp.id),
@@ -1674,34 +2077,63 @@ function assignEmployeeZone() {
         endTime: Date.now(),
         date: shiftDayStr(startTs)
       });
+      emp.zoneActiveStart = null;
+      emp.assignedZone = '';
+      emp.assignedShift = '';
+      emp.assignedDate = '';
     }
-    emp.assignedZone = '';
-    emp.assignedShift = '';
-    emp.assignedDate = '';
-    emp.zoneActiveStart = null;
+    emp.zoneTasks = emp.zoneTasks.filter(t => t.date !== targetDate);
+    syncLegacyZoneFieldsFromTasks(emp, sd);
     saveData(data);
     renderAll();
     return;
   }
 
-  // Preserve active zone hours before reassigning to a different zone (fixes H3)
-  if (emp.zoneActiveStart && (emp.assignedZone !== zoneName || emp.assignedShift !== shiftName)) {
-    const startTs = emp.zoneActiveStart;
+  // Allow multiple distinct tasks for the same employee on the same shift date (avoid exact duplicate)
+  const dup = emp.zoneTasks.find(t => t.date === targetDate && t.zone === zoneName && t.shift === shiftName);
+  if (dup) {
+    alert(`هذه المهمة (${zoneName} - ${shiftName}) مثبّتة مسبقاً للموظف ${emp.name} في تاريخ ${targetDate}.`);
+    return;
+  }
+
+  emp.zoneTasks.push({
+    id: makeUniqueLogId('zt', emp.id),
+    zone: zoneName,
+    shift: shiftName || 'نوبة أولى',
+    date: targetDate,
+    status: 'pending',
+    activeStart: null,
+    completedAt: null,
+    lastDurationMs: 0
+  });
+
+  syncLegacyZoneFieldsFromTasks(emp, sd);
+  saveData(data);
+  renderAll();
+}
+
+function removeEmployeeZoneTask(empId, taskId) {
+  const data = loadData();
+  const emp = data.employees.find(e => e.id === empId);
+  if (!emp || !Array.isArray(emp.zoneTasks)) return;
+  const idx = emp.zoneTasks.findIndex(t => t.id === taskId);
+  if (idx === -1) return;
+  const task = emp.zoneTasks[idx];
+  if (task.status === 'active' && task.activeStart) {
+    if (!confirm(`المهمة (${task.zone}) جارية حالياً للموظف ${emp.name}. هل تريد إنهاؤها وحذفها؟`)) return;
+    const startTs = task.activeStart;
     data.zoneLogs.push({
       id: makeUniqueLogId('zl', emp.id),
       empId: emp.id,
-      zone: emp.assignedZone,
-      shift: emp.assignedShift || '',
+      zone: task.zone,
+      shift: task.shift || '',
       startTime: startTs,
       endTime: Date.now(),
       date: shiftDayStr(startTs)
     });
-    emp.zoneActiveStart = null;
   }
-
-  emp.assignedZone = zoneName;
-  emp.assignedShift = shiftName;
-  emp.assignedDate = shiftDayStr();
+  emp.zoneTasks.splice(idx, 1);
+  syncLegacyZoneFieldsFromTasks(emp, shiftDayStr());
   saveData(data);
   renderAll();
 }
@@ -1736,21 +2168,43 @@ function endEmployeeZoneBySupervisor(empId) {
   const emp = data.employees.find(e => e.id === empId);
   if (!emp || !emp.zoneActiveStart) return;
   if (!confirm(`إنهاء مهمة الموقع (${emp.assignedZone}) للموظف ${emp.name}؟`)) return;
-  const startTs = emp.zoneActiveStart;
-  data.zoneLogs.push({
-    id: makeUniqueLogId('zl', emp.id),
-    empId: emp.id,
-    zone: emp.assignedZone,
-    shift: emp.assignedShift || '',
-    startTime: startTs,
-    endTime: Date.now(),
-    date: shiftDayStr(startTs)
-  });
-  emp.zoneActiveStart = null;
-  if (emp.assignedShift === 'مباشر' || (emp.assignedDate && emp.assignedDate !== shiftDayStr())) {
-    emp.assignedZone = '';
-    emp.assignedShift = '';
-    emp.assignedDate = '';
+  const now = Date.now();
+  const sd = shiftDayStr();
+  const activeTask = (Array.isArray(emp.zoneTasks) ? emp.zoneTasks : []).find(t => t.status === 'active' && t.activeStart);
+  if (activeTask) {
+    const startTs = activeTask.activeStart;
+    data.zoneLogs.push({
+      id: makeUniqueLogId('zl', emp.id),
+      empId: emp.id,
+      zone: activeTask.zone,
+      shift: activeTask.shift || '',
+      startTime: startTs,
+      endTime: now,
+      date: shiftDayStr(startTs)
+    });
+    activeTask.status = 'done';
+    activeTask.activeStart = null;
+    activeTask.completedAt = now;
+    activeTask.lastDurationMs = Math.max(0, now - startTs);
+    syncLegacyZoneFieldsFromTasks(emp, sd);
+  } else {
+    const startTs = emp.zoneActiveStart;
+    data.zoneLogs.push({
+      id: makeUniqueLogId('zl', emp.id),
+      empId: emp.id,
+      zone: emp.assignedZone,
+      shift: emp.assignedShift || '',
+      startTime: startTs,
+      endTime: now,
+      date: shiftDayStr(startTs)
+    });
+    emp.zoneActiveStart = null;
+    if (emp.assignedShift === 'مباشر' || (emp.assignedDate && emp.assignedDate !== sd)) {
+      emp.assignedZone = '';
+      emp.assignedShift = '';
+      emp.assignedDate = '';
+    }
+    syncLegacyZoneFieldsFromTasks(emp, sd);
   }
   saveData(data);
   renderAll();
@@ -1760,7 +2214,22 @@ function clearEmployeeZone(empId) {
   const data = loadData();
   const emp = data.employees.find(e => e.id === empId);
   if (!emp) return;
-  if (emp.zoneActiveStart) {
+  const targetDate = getSelectedSupShiftDate();
+  const sd = shiftDayStr();
+  if (!Array.isArray(emp.zoneTasks)) emp.zoneTasks = [];
+  const activeForDate = emp.zoneTasks.find(t => t.date === targetDate && t.status === 'active' && t.activeStart);
+  if (activeForDate) {
+    const startTs = activeForDate.activeStart;
+    data.zoneLogs.push({
+      id: makeUniqueLogId('zl', emp.id),
+      empId: emp.id,
+      zone: activeForDate.zone,
+      shift: activeForDate.shift || '',
+      startTime: startTs,
+      endTime: Date.now(),
+      date: shiftDayStr(startTs)
+    });
+  } else if (targetDate === sd && emp.zoneActiveStart && emp.assignedShift === 'مباشر') {
     const startTs = emp.zoneActiveStart;
     data.zoneLogs.push({
       id: makeUniqueLogId('zl', emp.id),
@@ -1771,11 +2240,13 @@ function clearEmployeeZone(empId) {
       endTime: Date.now(),
       date: shiftDayStr(startTs)
     });
+    emp.zoneActiveStart = null;
+    emp.assignedZone = '';
+    emp.assignedShift = '';
+    emp.assignedDate = '';
   }
-  emp.assignedZone = '';
-  emp.assignedShift = '';
-  emp.assignedDate = '';
-  emp.zoneActiveStart = null;
+  emp.zoneTasks = emp.zoneTasks.filter(t => t.date !== targetDate);
+  syncLegacyZoneFieldsFromTasks(emp, sd);
   saveData(data);
   renderAll();
 }
@@ -1787,40 +2258,82 @@ function setSelectOptionsIfChanged(sel, html, keepValue, isValidFn) {
   if (isValidFn(keepValue)) sel.value = keepValue;
 }
 
+function renderSelectedEmpTasksPreview(dataObj) {
+  const box = document.getElementById('selectedEmpTasksPreview');
+  const zoneEmpSel = document.getElementById('zoneEmpSelect');
+  if (!box || !zoneEmpSel) return;
+  const empId = zoneEmpSel.value;
+  if (!empId) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const data = dataObj || loadData();
+  const emp = data.employees.find(e => e.id === empId);
+  const targetDate = getSelectedSupShiftDate();
+  const tasks = emp && Array.isArray(emp.zoneTasks) ? emp.zoneTasks.filter(t => t.date === targetDate) : [];
+  if (!tasks.length) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  box.classList.remove('hidden');
+  const chips = tasks.map(t => {
+    const cls = t.status === 'active' ? 'chip-active' : (t.status === 'done' ? 'chip-done' : '');
+    const prefix = t.status === 'done' ? '✓ ' : (t.status === 'active' ? '● ' : '');
+    return `<span class="task-chip ${cls}">${prefix}${escapeHtml(t.zone)} (${escapeHtml(t.shift)}) <button type="button" class="task-chip-del" title="حذف المهمة" onclick="removeEmployeeZoneTask('${escapeAttr(emp.id)}','${escapeAttr(t.id)}')">×</button></span>`;
+  }).join('');
+  box.innerHTML = `<div style="margin-bottom:6px; font-weight:700; color:var(--primary);">مهام ${escapeHtml(emp.name)} المثبّتة ليوم ${escapeHtml(targetDate)} (${tasks.length}):</div><div class="task-chip-list">${chips}</div>`;
+}
+
 function renderSupervisorControls(dataObj, supCategory) {
   const data = dataObj || loadData();
   const me = data.employees.find(e => e.id === currentUserId);
   const targetCat = supCategory || (me ? (me.supervisorCategory || me.category) : '');
-  const q = (document.getElementById('supQuickSearch').value || '').trim().toLowerCase();
+  const targetDate = getSelectedSupShiftDate();
 
-  const categoryEmployees = data.employees.filter(e =>
-    e.category === targetCat &&
-    (!q || e.name.toLowerCase().includes(q) || e.code.includes(q))
+  const absQ = normSearchText(document.getElementById('supQuickSearch')?.value || '');
+  const zoneQ = normSearchText(document.getElementById('zoneEmpSearch')?.value || '');
+
+  const allCatEmployees = data.employees.filter(e => e.category === targetCat);
+  const absEmployees = allCatEmployees.filter(e =>
+    !absQ || normSearchText(e.name).includes(absQ) || String(e.code || '').includes(absQ)
+  );
+  const zoneEmployees = allCatEmployees.filter(e =>
+    !zoneQ || normSearchText(e.name).includes(zoneQ) || String(e.code || '').includes(zoneQ)
   );
 
   const sel = document.getElementById('absenceEmpSelect');
   if (sel) {
-    const absHtml = categoryEmployees.map(e =>
-      `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)})${e.absenceStatus ? ' - ' + escapeHtml(e.absenceStatus) : ''}</option>`
-    ).join('');
-    setSelectOptionsIfChanged(sel, absHtml, sel.value, v => categoryEmployees.some(e => e.id === v));
+    const absHtml = absEmployees.length
+      ? absEmployees.map(e =>
+          `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)})${e.absenceStatus ? ' - ' + escapeHtml(e.absenceStatus) : ''}</option>`
+        ).join('')
+      : '<option value="">لا توجد نتائج مطابقة</option>';
+    setSelectOptionsIfChanged(sel, absHtml, sel.value, v => absEmployees.some(e => e.id === v));
   }
 
   const zoneEmpSel = document.getElementById('zoneEmpSelect');
   if (zoneEmpSel) {
-    const zeHtml = categoryEmployees.map(e =>
-      `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)})${e.assignedZone ? ' - ' + escapeHtml(e.assignedZone) : ''}</option>`
-    ).join('');
-    setSelectOptionsIfChanged(zoneEmpSel, zeHtml, zoneEmpSel.value, v => categoryEmployees.some(e => e.id === v));
+    const zeHtml = zoneEmployees.length
+      ? zoneEmployees.map(e => {
+          const cnt = (Array.isArray(e.zoneTasks) ? e.zoneTasks : []).filter(t => t.date === targetDate).length;
+          const suffix = cnt > 0 ? ` [${cnt} مهمة]` : '';
+          return `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)})${suffix}</option>`;
+        }).join('')
+      : '<option value="">لا توجد نتائج مطابقة</option>';
+    setSelectOptionsIfChanged(zoneEmpSel, zeHtml, zoneEmpSel.value, v => zoneEmployees.some(e => e.id === v));
   }
 
   const zonePlaceSel = document.getElementById('zonePlaceSelect');
   if (zonePlaceSel) {
-    const zpHtml = `<option value="">بدون موقع (بوابات فقط)</option>` + data.zones.map(z =>
+    const zpHtml = `<option value="">تفريغ مهام اليوم (بوابات فقط)</option>` + data.zones.map(z =>
       `<option value="${escapeHtml(z.name)}">${escapeHtml(z.name)}</option>`
     ).join('');
     setSelectOptionsIfChanged(zonePlaceSel, zpHtml, zonePlaceSel.value, v => v === '' || data.zones.some(z => z.name === v));
   }
+
+  renderSelectedEmpTasksPreview(data);
 }
 
 function applyEmployeeAbsence() {
@@ -1867,6 +2380,8 @@ function applyEmployeeAbsence() {
     });
     emp.zoneActiveStart = null;
   }
+  // Remove only today's zone tasks on absence while keeping future pre-scheduled days intact
+  emp.zoneTasks = (Array.isArray(emp.zoneTasks) ? emp.zoneTasks : []).filter(t => t.date !== sd);
   emp.assignedZone = '';
   emp.assignedShift = '';
   emp.assignedDate = '';
@@ -1908,9 +2423,11 @@ function renderSupervisorTable(dataObj, supCategory) {
   const me = data.employees.find(e => e.id === currentUserId);
   const targetCat = supCategory || (me ? (me.supervisorCategory || me.category) : '');
   const categoryEmployees = data.employees.filter(e => e.category === targetCat);
+  const targetDate = getSelectedSupShiftDate();
+  const sd = shiftDayStr();
 
   const filter = document.getElementById('statusFilter').value;
-  const searchQ = (document.getElementById('supTableSearch').value || '').trim().toLowerCase();
+  const searchQ = normSearchText(document.getElementById('supTableSearch')?.value || '');
 
   let busyCount = 0;
   let availCount = 0;
@@ -1941,7 +2458,6 @@ function renderSupervisorTable(dataObj, supCategory) {
   }
 
   // Pre-index today's shift logs once in O(M) instead of O(N*M)
-  const sd = shiftDayStr();
   const gateByEmp = new Map();
   const zoneByEmp = new Map();
   (data.logs || []).forEach(l => {
@@ -1961,7 +2477,10 @@ function renderSupervisorTable(dataObj, supCategory) {
 
   sortedEmployees.forEach(emp => {
     const isAway = !!emp.absenceStatus;
-    const isZone = !isAway && !!emp.assignedZone;
+    const empDateTasks = (Array.isArray(emp.zoneTasks) ? emp.zoneTasks : []).filter(t => t.date === targetDate);
+    const hasQuickNow = !!(targetDate === sd && emp.assignedShift === 'مباشر' && emp.zoneActiveStart && emp.assignedZone);
+    const hasDateTasks = empDateTasks.length > 0 || hasQuickNow;
+    const isZone = !isAway && (hasDateTasks || (targetDate === sd && !!emp.assignedZone));
     const isInZone = !isAway && !!emp.zoneActiveStart;
     const isBusy = !isAway && (!!emp.currentGate || isInZone);
     const isAvail = !isAway && !isBusy;
@@ -1971,7 +2490,7 @@ function renderSupervisorTable(dataObj, supCategory) {
     if (filter === 'away' && !isAway) return;
     if (filter === 'active_only' && isAway) return;
 
-    if (searchQ && !emp.name.toLowerCase().includes(searchQ) && !emp.code.includes(searchQ)) return;
+    if (searchQ && !normSearchText(emp.name).includes(searchQ) && !String(emp.code || '').includes(searchQ)) return;
 
     const stats = getTodayStats(data, emp, precomputed);
     const tr = document.createElement('tr');
@@ -1979,9 +2498,23 @@ function renderSupervisorTable(dataObj, supCategory) {
 
     const statusLabel = isAway
       ? emp.absenceStatus
-      : (isInZone ? 'في الموقع (جاري)' : (emp.currentGate ? 'مشغول (بوابة)' : (isZone ? 'متاح (خارج الموقع)' : 'متاح')));
+      : (isInZone ? 'في الموقع (جاري)' : (emp.currentGate ? 'مشغول (بوابة)' : (isZone ? 'متاح (لديه مهام)' : 'متاح')));
 
-    const colZone = isZone ? `${escapeHtml(emp.assignedZone)} (${escapeHtml(emp.assignedShift)})` : 'بوابات';
+    let colZone = 'بوابات';
+    if (empDateTasks.length > 0 || hasQuickNow) {
+      const chips = [];
+      if (hasQuickNow) {
+        chips.push(`<span class="task-chip chip-active">● ${escapeHtml(emp.assignedZone)} (مباشر)</span>`);
+      }
+      empDateTasks.forEach(t => {
+        const cls = t.status === 'active' ? 'chip-active' : (t.status === 'done' ? 'chip-done' : '');
+        const icon = t.status === 'done' ? '✓ ' : (t.status === 'active' ? '● ' : '');
+        chips.push(`<span class="task-chip ${cls}">${icon}${escapeHtml(t.zone)} (${escapeHtml(t.shift)}) <button type="button" class="task-chip-del" title="حذف المهمة" onclick="removeEmployeeZoneTask('${escapeAttr(emp.id)}','${escapeAttr(t.id)}')">×</button></span>`);
+      });
+      colZone = `<div class="task-chip-list">${chips.join('')}</div>`;
+    } else if (targetDate === sd && !isAway && emp.assignedZone) {
+      colZone = `${escapeHtml(emp.assignedZone)} (${escapeHtml(emp.assignedShift)})`;
+    }
 
     const colGate = isAway
       ? '-'
@@ -1996,7 +2529,7 @@ function renderSupervisorTable(dataObj, supCategory) {
               : `${formatHoursDecimal(stats.totalMs)} ساعة اليوم`));
 
     const actionBtns = [];
-    if (isAway) {
+    if (isAway && targetDate === sd) {
       actionBtns.push(`<button type="button" onclick="clearEmployeeAbsence('${escapeAttr(emp.id)}')">إلغاء الحالة</button>`);
     } else {
       if (emp.currentGate) {
@@ -2005,8 +2538,8 @@ function renderSupervisorTable(dataObj, supCategory) {
       if (isInZone) {
         actionBtns.push(`<button type="button" class="btn-danger" onclick="endEmployeeZoneBySupervisor('${escapeAttr(emp.id)}')">إنهاء الموقع</button>`);
       }
-      if (isZone) {
-        actionBtns.push(`<button type="button" onclick="clearEmployeeZone('${escapeAttr(emp.id)}')">إلغاء الموقع</button>`);
+      if (hasDateTasks) {
+        actionBtns.push(`<button type="button" onclick="clearEmployeeZone('${escapeAttr(emp.id)}')">تفريغ المهام</button>`);
       }
     }
     const actionHtml = actionBtns.length ? `<div class="row-inline">${actionBtns.join('')}</div>` : '-';
@@ -2035,6 +2568,10 @@ function updateLiveTimers() {
     const ztEl = document.getElementById('myZoneTimer');
     const zStart = ztEl ? Number(ztEl.getAttribute('data-start')) : 0;
     if (zStart) ztEl.textContent = formatDuration(now - zStart);
+    document.querySelectorAll('#zoneTasksList .live-timer[data-start]').forEach(el => {
+      const start = Number(el.getAttribute('data-start'));
+      if (start) el.textContent = formatDuration(now - start);
+    });
   } else if (currentRole === 'sup') {
     document.querySelectorAll('.live-timer[data-start]').forEach(el => {
       const start = Number(el.getAttribute('data-start'));
@@ -2133,7 +2670,7 @@ function enqueueOfflineOp(op) {
 
 const STAFF_AUTH_LOCAL_KEY = 'airport_as_staff_emp_auth';
 const STAFF_AUTH_SESSION_KEY = 'airport_as_staff_sup_auth';
-const STAFF_SAFE_EMP_COLS = 'id,name,code,category,is_supervisor,supervisor_category,current_gate,shift_start,current_airline,current_destination,absence_status,absence_date,assigned_zone,assigned_shift,assigned_date,zone_active_start,updated_at';
+const STAFF_SAFE_EMP_COLS = 'id,name,code,category,is_supervisor,supervisor_category,current_gate,shift_start,current_airline,current_destination,absence_status,absence_date,assigned_zone,assigned_shift,assigned_date,zone_active_start,zone_tasks,updated_at';
 let refreshAuthPromise = null;
 
 function getAuthSession() {
@@ -2276,7 +2813,8 @@ function empOperationalState(emp) {
     assigned_zone: String(emp.assignedZone || ''),
     assigned_shift: String(emp.assignedShift || ''),
     assigned_date: String(emp.assignedDate || ''),
-    zone_active_start: emp.zoneActiveStart != null ? Number(emp.zoneActiveStart) : null
+    zone_active_start: emp.zoneActiveStart != null ? Number(emp.zoneActiveStart) : null,
+    zone_tasks: Array.isArray(emp.zoneTasks) ? emp.zoneTasks : []
   };
 }
 
@@ -2305,7 +2843,8 @@ function mapEmpFromDb(row) {
     assignedZone: row.assigned_zone || '',
     assignedShift: row.assigned_shift || '',
     assignedDate: row.assigned_date || '',
-    zoneActiveStart: row.zone_active_start != null ? Number(row.zone_active_start) : null
+    zoneActiveStart: row.zone_active_start != null ? Number(row.zone_active_start) : null,
+    zoneTasks: Array.isArray(row.zone_tasks) ? row.zone_tasks : []
   };
 }
 

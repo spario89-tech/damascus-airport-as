@@ -820,7 +820,7 @@ function normalizeData(rawObj) {
       : '';
     const hasValidAbsence = safeEmp.absenceStatus && ABSENCE_TYPES.includes(safeEmp.absenceStatus) && (safeEmp.absenceDate === sd || safeEmp.absenceDate === t);
     const hasActiveZone = typeof safeEmp.zoneActiveStart === 'number' && Number.isFinite(safeEmp.zoneActiveStart);
-    const hasValidZone = !!(safeEmp.assignedZone && (safeEmp.assignedDate === sd || hasActiveZone));
+    const hasValidZone = !!(safeEmp.assignedZone && ((safeEmp.assignedDate && safeEmp.assignedDate >= sd) || hasActiveZone));
     return Object.assign({}, safeEmp, {
       id: safeEmp.id || ('e_norm_' + i),
       name: String(safeEmp.name || '').trim() || ('موظف ' + (i + 1)),
@@ -837,7 +837,8 @@ function normalizeData(rawObj) {
       assignedZone: hasValidZone ? safeEmp.assignedZone : '',
       assignedShift: hasValidZone ? (safeEmp.assignedShift || 'نوبة أولى') : '',
       assignedDate: hasValidZone ? safeEmp.assignedDate : '',
-      zoneActiveStart: (hasValidZone && hasActiveZone) ? safeEmp.zoneActiveStart : null
+      zoneActiveStart: (hasValidZone && hasActiveZone) ? safeEmp.zoneActiveStart : null,
+      zoneTasks: Array.isArray(safeEmp.zoneTasks) ? safeEmp.zoneTasks : []
     });
   });
   if (!Array.isArray(data.zones) || data.zones.length === 0) {
@@ -2929,6 +2930,7 @@ function mapEmpToDb(emp) {
     assigned_shift: String(emp.assignedShift || ''),
     assigned_date: String(emp.assignedDate || ''),
     zone_active_start: emp.zoneActiveStart != null ? Number(emp.zoneActiveStart) : null,
+    zone_tasks: Array.isArray(emp.zoneTasks) ? emp.zoneTasks : [],
     updated_at: new Date().toISOString()
   };
 }
@@ -2952,7 +2954,8 @@ function mapEmpFromDb(row) {
     assignedZone: row.assigned_zone || '',
     assignedShift: row.assigned_shift || '',
     assignedDate: row.assigned_date || '',
-    zoneActiveStart: row.zone_active_start != null ? Number(row.zone_active_start) : null
+    zoneActiveStart: row.zone_active_start != null ? Number(row.zone_active_start) : null,
+    zoneTasks: Array.isArray(row.zone_tasks) ? row.zone_tasks : []
   };
 }
 
