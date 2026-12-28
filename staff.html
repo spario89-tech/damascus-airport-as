@@ -787,6 +787,8 @@
         <select id="zoneShiftSelect" style="max-width:150px;">
           <option value="نوبة أولى">نوبة أولى</option>
           <option value="نوبة ثانية">نوبة ثانية</option>
+          <option value="نوبة ثالثة">نوبة ثالثة</option>
+          <option value="نوبة رابعة">نوبة رابعة</option>
         </select>
         <button type="button" class="btn-primary" onclick="assignEmployeeZone()">إضافة / تثبيت مهمة</button>
       </div>
@@ -923,6 +925,7 @@ const STAFF_EMP_SESSION_KEY = 'airport_as_saved_emp_id';
 const GATES = [1, 2, 3, 4, 7, 8, 9, 10, 11];
 const QUICK_ZONES = ['منطقة العموم', 'منطقة الميزان', 'منطقة القاعات'];
 const DEFAULT_CATEGORIES = ['الفئة الأولى', 'الفئة الثانية', 'الفئة الثالثة'];
+const DEFAULT_SHIFTS = ['نوبة أولى', 'نوبة ثانية', 'نوبة ثالثة', 'نوبة رابعة'];
 const ABSENCE_TYPES = ['غياب', 'إجازة', 'مهمة'];
 const DEFAULT_ZONES = [
   { id: 'z_mizan', name: 'منطقة الميزان', qrCode: 'DAM_ZONE_MIZAN' },
@@ -966,6 +969,7 @@ function getDefaultData() {
     masterPassword: '1234',
     nextCode: 105,
     categories: [...DEFAULT_CATEGORIES],
+    shifts: [...DEFAULT_SHIFTS],
     zones: DEFAULT_ZONES.map(z => Object.assign({}, z)),
     employees: [
       { id: 'e1', name: 'أحمد العلي', code: '101', category: 'الفئة الأولى', isSupervisor: true, supervisorCategory: 'الفئة الأولى', username: 'ali', password: '123', currentGate: null, shiftStart: null, absenceStatus: '', absenceDate: '' },
@@ -1030,7 +1034,10 @@ function normalizeZoneTasks(emp, sd) {
       id = `zt_${cleaned.length}_${date}_${zone.slice(0, 12)}`;
     }
     seenIds.add(id);
-    const status = isActive ? 'active' : (item.status === 'done' ? 'done' : 'pending');
+    const status = isActive ? 'active' : 'pending';
+    const prevTotal = (typeof item.totalDurationMs === 'number' && Number.isFinite(item.totalDurationMs))
+      ? Math.max(0, Number(item.totalDurationMs))
+      : ((typeof item.lastDurationMs === 'number' && Number.isFinite(item.lastDurationMs)) ? Math.max(0, Number(item.lastDurationMs)) : 0);
     cleaned.push({
       id,
       zone,
@@ -1038,8 +1045,9 @@ function normalizeZoneTasks(emp, sd) {
       date,
       status,
       activeStart: isActive ? Number(item.activeStart) : null,
-      completedAt: (status === 'done' && typeof item.completedAt === 'number' && Number.isFinite(item.completedAt)) ? Number(item.completedAt) : null,
-      lastDurationMs: (status === 'done' && typeof item.lastDurationMs === 'number' && Number.isFinite(item.lastDurationMs)) ? Math.max(0, Number(item.lastDurationMs)) : 0
+      completedAt: (typeof item.completedAt === 'number' && Number.isFinite(item.completedAt)) ? Number(item.completedAt) : null,
+      lastDurationMs: (typeof item.lastDurationMs === 'number' && Number.isFinite(item.lastDurationMs)) ? Math.max(0, Number(item.lastDurationMs)) : 0,
+      totalDurationMs: prevTotal
     });
   }
   // Backward compatibility: migrate legacy single assignedZone if zoneTasks is empty
@@ -1055,7 +1063,8 @@ function normalizeZoneTasks(emp, sd) {
       status: hasActiveZone ? 'active' : 'pending',
       activeStart: hasActiveZone ? Number(emp.zoneActiveStart) : null,
       completedAt: null,
-      lastDurationMs: 0
+      lastDurationMs: 0,
+      totalDurationMs: 0
     });
   }
   return cleaned;
@@ -1094,6 +1103,20 @@ function normalizeData(rawObj) {
   const data = Object.assign({}, def, rawObj || {});
   if (!Array.isArray(data.categories) || data.categories.length === 0) {
     data.categories = [...DEFAULT_CATEGORIES];
+  }
+  if (!Array.isArray(data.shifts) || data.shifts.length === 0) {
+    data.shifts = [...DEFAULT_SHIFTS];
+  } else {
+    const cleanShifts = [];
+    const seenShifts = new Set();
+    data.shifts.forEach(s => {
+      const name = String(s || '').trim();
+      if (name && !seenShifts.has(name)) {
+        seenShifts.add(name);
+        cleanShifts.push(name);
+      }
+    });
+    data.shifts = cleanShifts.length ? cleanShifts : [...DEFAULT_SHIFTS];
   }
   const firstCat = data.categories[0];
   const t = todayStr();
@@ -1434,6 +1457,8 @@ function renderAll() {
         if (empShiftDateLabel) empShiftDateLabel.textContent = sd;
         zoneTasksList.innerHTML = myTodayTasks.map(task => {
           const isQuickTask = portalZoneNames.includes(task.zone);
+          const totalMs = Math.max(0, Number(task.totalDurationMs) || 0);
+          const hoursInfo = totalMs > 0 ? `الساعات المسجلة اليوم: ${formatHoursDecimal(totalMs)} ساعة` : '';
           if (task.status === 'active' && task.activeStart) {
             const endBtn = isQuickTask
               ? `<button type="button" class="btn-danger" onclick="endQuickZone('${escapeAttr(task.id)}')">إنهاء المهمة</button>`
@@ -1442,27 +1467,21 @@ function renderAll() {
               <div>
                 <div style="font-weight:700; color:var(--primary); font-size:15px;">${escapeHtml(task.zone)} — <span style="color:var(--muted);">${escapeHtml(task.shift)}</span></div>
                 <div style="margin-top:4px; font-size:13.5px;">جاري العمل: <strong class="live-timer" data-start="${task.activeStart}">${formatDuration(Date.now() - task.activeStart)}</strong></div>
+                ${hoursInfo ? `<div style="margin-top:2px; font-size:12px; color:var(--muted);">${escapeHtml(hoursInfo)}</div>` : ''}
               </div>
               <div class="row-inline">${endBtn}</div>
             </div>`;
           }
-          if (task.status === 'done') {
-            const doneTime = task.completedAt ? formatClockShort(task.completedAt) : '';
-            const doneDur = task.lastDurationMs ? `${formatHoursDecimal(task.lastDurationMs)} ساعة` : '';
-            const meta = [doneTime ? `أُنجزت ${doneTime}` : '', doneDur].filter(Boolean).join(' • ');
-            return `<div class="task-card task-done">
-              <div>
-                <div style="font-weight:700; color:var(--avail-text); font-size:15px;">${escapeHtml(task.zone)} — <span style="color:var(--muted);">${escapeHtml(task.shift)}</span></div>
-                ${meta ? `<div style="margin-top:3px; font-size:12.5px; color:var(--muted);">${escapeHtml(meta)}</div>` : ''}
-              </div>
-              <span class="badge" style="color:var(--avail-text);">✓ تم التنفيذ</span>
-            </div>`;
-          }
           const disableStart = !!(me.currentGate || isInZoneNow);
-          return `<div class="task-card">
+          const subText = me.currentGate
+            ? 'أنهِ البوابة الحالية قبل المباشرة في الموقع'
+            : (isInZoneNow
+                ? 'أنهِ المهمة الجارية أولاً'
+                : (hoursInfo || 'بانتظار المباشرة — امسح QR عند الوصول للموقع'));
+          return `<div class="task-card${totalMs > 0 ? ' task-done' : ''}">
             <div>
               <div style="font-weight:700; color:var(--primary); font-size:15px;">${escapeHtml(task.zone)} — <span style="color:var(--muted);">${escapeHtml(task.shift)}</span></div>
-              <div style="margin-top:3px; font-size:12.5px; color:var(--muted);">${me.currentGate ? 'أنهِ البوابة الحالية قبل المباشرة في الموقع' : (isInZoneNow ? 'أنهِ المهمة الجارية أولاً' : 'بانتظار المباشرة — امسح QR عند الوصول للموقع')}</div>
+              <div style="margin-top:3px; font-size:12.5px; color:var(--muted);">${escapeHtml(subText)}</div>
             </div>
             <button type="button" class="btn-success" ${disableStart ? 'disabled' : ''} onclick="openQrScanner('start','${escapeAttr(task.id)}')">مباشرة (QR)</button>
           </div>`;
@@ -1581,10 +1600,12 @@ function endQuickZone(taskId) {
       endTime: now,
       date: shiftDayStr(startTs)
     });
-    task.status = 'done';
+    const elapsedMs = Math.max(0, now - startTs);
+    task.status = 'pending';
     task.activeStart = null;
     task.completedAt = now;
-    task.lastDurationMs = Math.max(0, now - startTs);
+    task.lastDurationMs = elapsedMs;
+    task.totalDurationMs = (Number(task.totalDurationMs) || 0) + elapsedMs;
     syncLegacyZoneFieldsFromTasks(me, shiftDayStr());
     saveData(data);
     renderAll();
@@ -1965,10 +1986,12 @@ function handleScannedQr(scannedText) {
         endTime: now,
         date: shiftDayStr(startTs)
       });
-      targetTask.status = 'done';
+      const elapsedMs = Math.max(0, now - startTs);
+      targetTask.status = 'pending';
       targetTask.activeStart = null;
       targetTask.completedAt = now;
-      targetTask.lastDurationMs = Math.max(0, now - startTs);
+      targetTask.lastDurationMs = elapsedMs;
+      targetTask.totalDurationMs = (Number(targetTask.totalDurationMs) || 0) + elapsedMs;
       me.zoneTasks = tasks;
       syncLegacyZoneFieldsFromTasks(me, sd);
       saveData(data);
@@ -2104,7 +2127,8 @@ function assignEmployeeZone() {
     status: 'pending',
     activeStart: null,
     completedAt: null,
-    lastDurationMs: 0
+    lastDurationMs: 0,
+    totalDurationMs: 0
   });
 
   syncLegacyZoneFieldsFromTasks(emp, sd);
@@ -2182,10 +2206,12 @@ function endEmployeeZoneBySupervisor(empId) {
       endTime: now,
       date: shiftDayStr(startTs)
     });
-    activeTask.status = 'done';
+    const elapsedMs = Math.max(0, now - startTs);
+    activeTask.status = 'pending';
     activeTask.activeStart = null;
     activeTask.completedAt = now;
-    activeTask.lastDurationMs = Math.max(0, now - startTs);
+    activeTask.lastDurationMs = elapsedMs;
+    activeTask.totalDurationMs = (Number(activeTask.totalDurationMs) || 0) + elapsedMs;
     syncLegacyZoneFieldsFromTasks(emp, sd);
   } else {
     const startTs = emp.zoneActiveStart;
@@ -2279,9 +2305,11 @@ function renderSelectedEmpTasksPreview(dataObj) {
   }
   box.classList.remove('hidden');
   const chips = tasks.map(t => {
-    const cls = t.status === 'active' ? 'chip-active' : (t.status === 'done' ? 'chip-done' : '');
-    const prefix = t.status === 'done' ? '✓ ' : (t.status === 'active' ? '● ' : '');
-    return `<span class="task-chip ${cls}">${prefix}${escapeHtml(t.zone)} (${escapeHtml(t.shift)}) <button type="button" class="task-chip-del" title="حذف المهمة" onclick="removeEmployeeZoneTask('${escapeAttr(emp.id)}','${escapeAttr(t.id)}')">×</button></span>`;
+    const hrs = Math.max(0, Number(t.totalDurationMs) || 0);
+    const cls = t.status === 'active' ? 'chip-active' : (hrs > 0 ? 'chip-done' : '');
+    const prefix = t.status === 'active' ? '● ' : '';
+    const hrsTxt = hrs > 0 ? ` • ${formatHoursDecimal(hrs)} س` : '';
+    return `<span class="task-chip ${cls}">${prefix}${escapeHtml(t.zone)} (${escapeHtml(t.shift)})${escapeHtml(hrsTxt)} <button type="button" class="task-chip-del" title="حذف المهمة" onclick="removeEmployeeZoneTask('${escapeAttr(emp.id)}','${escapeAttr(t.id)}')">×</button></span>`;
   }).join('');
   box.innerHTML = `<div style="margin-bottom:6px; font-weight:700; color:var(--primary);">مهام ${escapeHtml(emp.name)} المثبّتة ليوم ${escapeHtml(targetDate)} (${tasks.length}):</div><div class="task-chip-list">${chips}</div>`;
 }
@@ -2331,6 +2359,13 @@ function renderSupervisorControls(dataObj, supCategory) {
       `<option value="${escapeHtml(z.name)}">${escapeHtml(z.name)}</option>`
     ).join('');
     setSelectOptionsIfChanged(zonePlaceSel, zpHtml, zonePlaceSel.value, v => v === '' || data.zones.some(z => z.name === v));
+  }
+
+  const zoneShiftSel = document.getElementById('zoneShiftSelect');
+  if (zoneShiftSel) {
+    const shiftsList = (Array.isArray(data.shifts) && data.shifts.length) ? data.shifts : DEFAULT_SHIFTS;
+    const zsHtml = shiftsList.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    setSelectOptionsIfChanged(zoneShiftSel, zsHtml, zoneShiftSel.value, v => shiftsList.includes(v));
   }
 
   renderSelectedEmpTasksPreview(data);
@@ -2507,9 +2542,11 @@ function renderSupervisorTable(dataObj, supCategory) {
         chips.push(`<span class="task-chip chip-active">● ${escapeHtml(emp.assignedZone)} (مباشر)</span>`);
       }
       empDateTasks.forEach(t => {
-        const cls = t.status === 'active' ? 'chip-active' : (t.status === 'done' ? 'chip-done' : '');
-        const icon = t.status === 'done' ? '✓ ' : (t.status === 'active' ? '● ' : '');
-        chips.push(`<span class="task-chip ${cls}">${icon}${escapeHtml(t.zone)} (${escapeHtml(t.shift)}) <button type="button" class="task-chip-del" title="حذف المهمة" onclick="removeEmployeeZoneTask('${escapeAttr(emp.id)}','${escapeAttr(t.id)}')">×</button></span>`);
+        const hrs = Math.max(0, Number(t.totalDurationMs) || 0);
+        const cls = t.status === 'active' ? 'chip-active' : (hrs > 0 ? 'chip-done' : '');
+        const icon = t.status === 'active' ? '● ' : '';
+        const hrsTxt = hrs > 0 ? ` • ${formatHoursDecimal(hrs)} س` : '';
+        chips.push(`<span class="task-chip ${cls}">${icon}${escapeHtml(t.zone)} (${escapeHtml(t.shift)})${escapeHtml(hrsTxt)} <button type="button" class="task-chip-del" title="حذف المهمة" onclick="removeEmployeeZoneTask('${escapeAttr(emp.id)}','${escapeAttr(t.id)}')">×</button></span>`);
       });
       colZone = `<div class="task-chip-list">${chips.join('')}</div>`;
     } else if (targetDate === sd && !isAway && emp.assignedZone) {
@@ -2864,8 +2901,9 @@ async function pullFromSupabase() {
   try {
     const dateFilter = getActiveLogDateFilter();
     // Staff portal never pulls app_settings or username/password columns
-    const [catRows, zoneRows, empRows, gateRows, zoneLogRows, absRows] = await Promise.all([
+    const [catRows, shiftRows, zoneRows, empRows, gateRows, zoneLogRows, absRows] = await Promise.all([
       sbRest('categories?select=id,name'),
+      sbRest('shifts?select=id,name,sort_order&order=sort_order.asc,created_at.asc').catch(() => null),
       sbRest('zones?select=id,name,qr_code,show_in_portal'),
       sbFetchAllRows(`employees?select=${STAFF_SAFE_EMP_COLS}&order=id.asc`),
       sbFetchAllRows(`gate_logs?${dateFilter}&select=*&order=start_time.asc`),
@@ -2887,6 +2925,7 @@ async function pullFromSupabase() {
       masterPassword: '',
       nextCode: localData.nextCode,
       categories: (catRows && catRows.length) ? catRows.map(r => r.name) : localData.categories,
+      shifts: (Array.isArray(shiftRows) && shiftRows.length) ? shiftRows.map(r => r.name) : localData.shifts,
       zones: Array.isArray(zoneRows) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code, showInPortal: typeof r.show_in_portal === 'boolean' ? r.show_in_portal : undefined })) : localData.zones,
       employees: Array.isArray(empRows) ? empRows.map(mapEmpFromDb) : localData.employees,
       logs: (gateRows || []).map(r => ({

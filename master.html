@@ -588,6 +588,16 @@
         <button type="button" class="btn-primary" onclick="addZone()">إضافة موقع</button>
       </div>
     </div>
+    <div class="card no-print">
+      <div class="card-title">
+        <span>إدارة النوبات (لتوزيع المواقع)</span>
+      </div>
+      <div class="row-inline">
+        <input type="text" id="newShiftName" placeholder="اسم نوبة جديدة (مثال: نوبة خامسة)..." style="max-width:260px;" />
+        <button type="button" class="btn-primary" onclick="addShift()">إضافة نوبة</button>
+      </div>
+      <div id="shiftsChipList" class="row-inline" style="margin-top:12px; gap:8px;"></div>
+    </div>
     <div class="card">
       <div class="card-title">بطاقات QR للمواقع</div>
       <div id="zonesQrGrid" class="qr-grid"></div>
@@ -708,6 +718,7 @@
 const STORAGE_KEY = 'airport_inspection_v2_data';
 const BACKUP_KEY = 'airport_inspection_v2_auto_backup';
 const DEFAULT_CATEGORIES = ['الفئة الأولى', 'الفئة الثانية', 'الفئة الثالثة'];
+const DEFAULT_SHIFTS = ['نوبة أولى', 'نوبة ثانية', 'نوبة ثالثة', 'نوبة رابعة'];
 const ABSENCE_TYPES = ['غياب', 'إجازة', 'مهمة'];
 const DEFAULT_ZONES = [
   { id: 'z_mizan', name: 'منطقة الميزان', qrCode: 'DAM_ZONE_MIZAN' },
@@ -783,6 +794,7 @@ function getDefaultData() {
     masterPassword: '1234',
     nextCode: 105,
     categories: [...DEFAULT_CATEGORIES],
+    shifts: [...DEFAULT_SHIFTS],
     zones: DEFAULT_ZONES.map(z => Object.assign({}, z)),
     employees: [
       { id: 'e1', name: 'أحمد العلي', code: '101', category: 'الفئة الأولى', isSupervisor: true, supervisorCategory: 'الفئة الأولى', username: 'ali', password: '123', currentGate: null, shiftStart: null, absenceStatus: '', absenceDate: '' },
@@ -807,6 +819,20 @@ function normalizeData(rawObj) {
   }
   if (!Array.isArray(data.categories) || data.categories.length === 0) {
     data.categories = [...DEFAULT_CATEGORIES];
+  }
+  if (!Array.isArray(data.shifts) || data.shifts.length === 0) {
+    data.shifts = [...DEFAULT_SHIFTS];
+  } else {
+    const cleanShifts = [];
+    const seenShifts = new Set();
+    data.shifts.forEach(s => {
+      const name = String(s || '').trim();
+      if (name && !seenShifts.has(name)) {
+        seenShifts.add(name);
+        cleanShifts.push(name);
+      }
+    });
+    data.shifts = cleanShifts.length ? cleanShifts : [...DEFAULT_SHIFTS];
   }
   const firstCat = data.categories[0];
   const t = todayStr();
@@ -1987,9 +2013,51 @@ function renderCategories() {
   });
 }
 
+function renderShifts() {
+  const data = loadData();
+  const host = document.getElementById('shiftsChipList');
+  if (!host) return;
+  const shifts = Array.isArray(data.shifts) && data.shifts.length ? data.shifts : DEFAULT_SHIFTS;
+  host.innerHTML = shifts.map(s => `
+    <span class="badge" style="display:inline-flex; align-items:center; gap:8px; padding:6px 12px; background:var(--accent-soft); color:var(--primary); border:1px solid var(--accent);">
+      <span>${escapeHtml(s)}</span>
+      <button type="button" class="btn-danger" style="min-height:24px; padding:2px 8px; font-size:12px;" onclick="deleteShift('${escapeAttr(s)}')">حذف</button>
+    </span>
+  `).join('');
+}
+
+function addShift() {
+  const input = document.getElementById('newShiftName');
+  const name = input ? input.value.trim() : '';
+  if (!name) return;
+  const data = loadData();
+  if (!Array.isArray(data.shifts)) data.shifts = [...DEFAULT_SHIFTS];
+  if (data.shifts.some(s => s.trim().toLowerCase() === name.toLowerCase())) {
+    alert('هذه النوبة موجودة بالفعل');
+    return;
+  }
+  data.shifts.push(name);
+  saveData(data);
+  if (input) input.value = '';
+  renderShifts();
+}
+
+function deleteShift(shiftName) {
+  const data = loadData();
+  if (!Array.isArray(data.shifts) || data.shifts.length <= 1) {
+    alert('يجب الإبقاء على نوبة واحدة على الأقل');
+    return;
+  }
+  if (!confirm(`حذف النوبة (${shiftName})؟`)) return;
+  data.shifts = data.shifts.filter(s => s !== shiftName);
+  saveData(data);
+  renderShifts();
+}
+
 let lastRenderedZonesSig = '';
 
 function renderZones(forceRedraw = false) {
+  renderShifts();
   const data = loadData();
   const grid = document.getElementById('zonesQrGrid');
   if (!grid) return;
@@ -2999,6 +3067,13 @@ async function pushFullSnapshotToSupabase(data) {
       );
     }
 
+    if (Array.isArray(data.shifts) && data.shifts.length) {
+      await sbRest('shifts?on_conflict=name', 'POST',
+        data.shifts.map((name, idx) => ({ name, sort_order: idx + 1 })),
+        'resolution=merge-duplicates,return=minimal'
+      );
+    }
+
     if (Array.isArray(data.zones) && data.zones.length) {
       const zPayloads = data.zones.map(z => ({ id: z.id, name: z.name, qr_code: z.qrCode, show_in_portal: !!z.showInPortal }));
       await sbRest('zones?on_conflict=id', 'POST', zPayloads, 'resolution=merge-duplicates,return=minimal');
@@ -3085,9 +3160,10 @@ async function pullFromSupabase() {
   const startEpoch = localWriteEpoch;
   try {
     const dateFilter = getActiveLogDateFilter();
-    const [settingsRows, catRows, zoneRows, empRows, gateRows, zoneLogRows, absRows] = await Promise.all([
+    const [settingsRows, catRows, shiftRows, zoneRows, empRows, gateRows, zoneLogRows, absRows] = await Promise.all([
       sbRest('app_settings?id=eq.main&select=*'),
       sbRest('categories?select=*'),
+      sbRest('shifts?select=id,name,sort_order&order=sort_order.asc,created_at.asc').catch(() => null),
       sbRest('zones?select=*'),
       sbFetchAllRows('employees?select=*&order=id.asc'),
       sbFetchAllRows(`gate_logs?${dateFilter}&select=*&order=start_time.asc`),
@@ -3111,6 +3187,7 @@ async function pullFromSupabase() {
       masterPassword: (settingsRows && settingsRows[0] && settingsRows[0].master_password) || localData.masterPassword,
       nextCode: (settingsRows && settingsRows[0] && Number(settingsRows[0].next_code)) || localData.nextCode,
       categories: (catRows && catRows.length) ? catRows.map(r => r.name) : localData.categories,
+      shifts: (Array.isArray(shiftRows) && shiftRows.length) ? shiftRows.map(r => r.name) : localData.shifts,
       zones: Array.isArray(zoneRows) ? zoneRows.map(r => ({ id: r.id, name: r.name, qrCode: r.qr_code, showInPortal: typeof r.show_in_portal === 'boolean' ? r.show_in_portal : undefined })) : localData.zones,
       employees: Array.isArray(empRows) ? empRows.map(mapEmpFromDb) : localData.employees,
       logs: (gateRows || []).map(r => ({
@@ -3194,7 +3271,7 @@ async function flushOfflineQueue() {
         latestEmpState.set(String(op.emp.id), { kind: 'upsert', op });
       } else if (op.type === 'delete_employee' && op.id) {
         latestEmpState.set(String(op.id), { kind: 'delete', op });
-      } else if (['add_category', 'delete_category', 'add_zone', 'delete_zone'].includes(op.type)) {
+      } else if (['add_category', 'delete_category', 'add_shift', 'delete_shift', 'add_zone', 'delete_zone'].includes(op.type)) {
         preOps.push(op);
       } else {
         postOps.push(op);
@@ -3219,6 +3296,10 @@ async function flushOfflineQueue() {
         await sbRest('categories?on_conflict=name', 'POST', { name: op.name }, 'resolution=ignore-duplicates,return=minimal');
       } else if (op.type === 'delete_category') {
         await sbRest(`categories?name=eq.${encodeURIComponent(op.name)}`, 'DELETE', null, 'return=minimal');
+      } else if (op.type === 'add_shift') {
+        await sbRest('shifts?on_conflict=name', 'POST', { name: op.name, sort_order: Number(op.sortOrder) || 99 }, 'resolution=merge-duplicates,return=minimal');
+      } else if (op.type === 'delete_shift') {
+        await sbRest(`shifts?name=eq.${encodeURIComponent(op.name)}`, 'DELETE', null, 'return=minimal');
       } else if (op.type === 'add_zone') {
         const zonePayload = { id: op.zone.id, name: op.zone.name, qr_code: op.zone.qrCode, show_in_portal: !!op.zone.showInPortal };
         await sbRest('zones?on_conflict=id', 'POST', zonePayload, 'resolution=merge-duplicates,return=minimal');
@@ -3379,6 +3460,15 @@ function syncDataToCloud(prevData, nextData) {
   });
   (normPrev.categories || []).forEach(pCat => {
     if (!nextCatSet.has(pCat)) ops.push({ type: 'delete_category', name: pCat });
+  });
+
+  const prevShiftSet = new Set(normPrev.shifts || []);
+  const nextShiftSet = new Set(normNext.shifts || []);
+  (normNext.shifts || []).forEach((sh, idx) => {
+    if (!prevShiftSet.has(sh)) ops.push({ type: 'add_shift', name: sh, sortOrder: idx + 1 });
+  });
+  (normPrev.shifts || []).forEach(pSh => {
+    if (!nextShiftSet.has(pSh)) ops.push({ type: 'delete_shift', name: pSh });
   });
 
   const prevZoneMap = new Map((normPrev.zones || []).map(z => [z.id, z]));
