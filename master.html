@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Damascus airport AS program - لوحة الماستر</title>
+  <title>Damascus Airport AS - لوحة الماستر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -312,6 +315,13 @@
       box-shadow: inset 0 -3px 0 var(--accent), 0 2px 8px rgba(5, 66, 57, 0.2);
     }
 
+    .table-scroll {
+      overflow: auto;
+      max-height: 68vh;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
     table {
       width: 100%;
       border-collapse: separate;
@@ -319,9 +329,6 @@
       font-size: 13.5px;
       font-variant-numeric: tabular-nums;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
     }
     th, td {
       border-bottom: 1px solid var(--border);
@@ -346,10 +353,14 @@
     tbody tr:nth-child(even) { background: var(--surface-alt); }
     tbody tr:hover { background: #F1EDE5; }
     td button {
-      min-height: 34px;
+      min-height: 36px;
       padding: 5px 10px;
       font-size: 12px;
       margin: 2px;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
     .badge {
@@ -375,6 +386,30 @@
       margin-top: 10px;
       font-size: 13px;
     }
+
+    .app-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-pill);
+      padding: 10px 20px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 38, 35, 0.28);
+      z-index: 100000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: min(92vw, 440px);
+      text-align: center;
+    }
+    .app-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .app-toast.toast-error { background: var(--danger); border-color: #F2B6B8; }
+    .app-toast.toast-info { background: #002623; border-color: var(--accent); }
 
     @keyframes modalFadeIn {
       from { opacity: 0; transform: translateY(8px) scale(0.985); }
@@ -444,7 +479,7 @@
     .qr-card .qr-sub { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 
     @media (max-width: 768px) {
-      header { padding: 12px 14px; }
+      header { position: static; padding: 12px 14px; }
       header h1 { font-size: 15px; }
       .header-actions { width: 100%; justify-content: flex-start; }
       .header-actions button { flex: 1 1 auto; min-height: 40px; font-size: 12.5px; padding: 7px 10px; }
@@ -463,6 +498,7 @@
       body::before { opacity: 0.035; background-size: 300px; }
       .container { max-width: 100%; margin: 0; padding: 0; }
       .card { border: none; box-shadow: none; padding: 0; margin-bottom: 10px; }
+      .table-scroll { max-height: none; overflow: visible; border: none; }
       table { border-radius: 0; font-size: 12px; }
       th { position: static; background: #f3f0ea !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .qr-card { box-shadow: none; border: 1.5px solid #054239; }
@@ -477,12 +513,12 @@
 <header class="no-print">
   <div class="header-brand">
     <span class="app-logo-badge"><img src="./logo.png" alt="GACA Logo" /></span>
-    <h1>Damascus airport AS program</h1>
+    <h1>Damascus Airport AS</h1>
   </div>
   <div class="header-actions">
-    <button type="button" onclick="forcePushAllToCloud()" title="رفع جميع البيانات المحلية الحالية إلى السحابة">رفع البيانات</button>
-    <button type="button" onclick="forceCloudRefresh()">مزامنة</button>
-    <button type="button" onclick="runMaintenanceRestart()" title="تنظيف الكاش وإعادة تشغيل البرنامج">إعادة تشغيل</button>
+    <button type="button" id="btnPushCloud" onclick="forcePushAllToCloud()">رفع البيانات</button>
+    <button type="button" id="btnSyncCloud" onclick="forceCloudRefresh()">مزامنة</button>
+    <button type="button" onclick="runMaintenanceRestart()">إعادة تشغيل</button>
     <a href="staff.html" target="_blank"><button type="button">بوابة الموظفين</button></a>
     <button type="button" id="btnLogout" class="btn-danger hidden" onclick="logoutMaster()">خروج</button>
   </div>
@@ -494,9 +530,9 @@
   <form onsubmit="handleMasterLogin(event)">
     <div class="form-group">
       <label for="masterPassInput">كلمة المرور</label>
-      <input type="password" id="masterPassInput" required autofocus />
+      <input type="password" id="masterPassInput" autocomplete="current-password" required autofocus />
     </div>
-    <button type="submit" class="btn-primary" style="width:100%">دخول</button>
+    <button type="submit" id="btnMasterLogin" class="btn-primary" style="width:100%">دخول</button>
     <div id="loginError" class="error-msg hidden"></div>
   </form>
 </div>
@@ -533,10 +569,10 @@
           <button type="button" onclick="resetEmployeeNumbering()">تصفير الترقيم</button>
           <button type="button" class="btn-primary" onclick="openPermissionsForSelectedOrFirst()">الصلاحيات</button>
           <select id="filterCategory" onchange="renderEmployees()" style="max-width:180px;"></select>
-          <input type="text" id="searchEmp" placeholder="بحث بالاسم أو الرمز..." oninput="renderEmployees()" style="max-width:200px;" />
+          <input type="text" id="searchEmp" placeholder="بحث بالاسم أو الرمز" oninput="renderEmployees()" style="max-width:200px;" />
         </div>
       </div>
-      <div style="overflow-x:auto;">
+      <div class="table-scroll">
         <table>
           <thead>
             <tr>
@@ -561,10 +597,10 @@
     <div class="card" style="max-width:520px;">
       <div class="card-title">إضافة فئة جديدة</div>
       <div class="row-inline" style="margin-bottom:14px;">
-        <input type="text" id="newCategoryName" placeholder="مثال: الفئة الرابعة" style="max-width:280px;" />
+        <input type="text" id="newCategoryName" placeholder="اسم الفئة" style="max-width:280px;" />
         <button type="button" class="btn-primary" onclick="addCategory()">إضافة فئة</button>
       </div>
-      <div style="overflow-x:auto;"><table>
+      <div class="table-scroll"><table>
         <thead>
           <tr>
             <th>اسم الفئة</th>
@@ -584,16 +620,16 @@
         <button type="button" class="btn-primary" onclick="window.print()">طباعة QR</button>
       </div>
       <div class="row-inline">
-        <input type="text" id="newZoneName" placeholder="اسم موقع جديد (اختياري)..." style="max-width:260px;" />
+        <input type="text" id="newZoneName" placeholder="اسم موقع جديد" style="max-width:260px;" />
         <button type="button" class="btn-primary" onclick="addZone()">إضافة موقع</button>
       </div>
     </div>
     <div class="card no-print">
       <div class="card-title">
-        <span>إدارة النوبات (لتوزيع المواقع)</span>
+        <span>إدارة النوبات</span>
       </div>
       <div class="row-inline">
-        <input type="text" id="newShiftName" placeholder="اسم نوبة جديدة (مثال: نوبة خامسة)..." style="max-width:260px;" />
+        <input type="text" id="newShiftName" placeholder="اسم نوبة جديدة" style="max-width:260px;" />
         <button type="button" class="btn-primary" onclick="addShift()">إضافة نوبة</button>
       </div>
       <div id="shiftsChipList" class="row-inline" style="margin-top:12px; gap:8px;"></div>
@@ -621,7 +657,7 @@
       <div class="card-title">
         <span>تقرير التفتيش اليومي - <span id="reportDateTitle"></span></span>
       </div>
-      <div style="overflow-x:auto;"><table>
+      <div class="table-scroll"><table>
         <thead>
           <tr>
             <th>اسم الموظف</th>
@@ -644,7 +680,7 @@
       <div class="card-title">تغيير كلمة المرور</div>
       <div class="form-group">
         <label for="newMasterPass">كلمة المرور الجديدة</label>
-        <input type="password" id="newMasterPass" />
+        <input type="password" id="newMasterPass" autocomplete="new-password" />
       </div>
       <button type="button" class="btn-primary" onclick="changeMasterPass()">حفظ</button>
     </div>
@@ -664,7 +700,9 @@
   </div>
 </div>
 
-<div id="editModal" class="modal-backdrop hidden">
+<div id="appToast" class="app-toast no-print" role="status" aria-live="polite"></div>
+
+<div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="card-title">تعديل بيانات الموظف</div>
     <input type="hidden" id="editEmpId" />
@@ -999,50 +1037,80 @@ let isLoggedIn = false;
 let activeTab = "employees";
 let isPulling = false;
 
+let appToastTimer = null;
+function showAppToast(msg, type = 'success', durationMs = 2600) {
+  const el = document.getElementById('appToast');
+  if (!el) return;
+  el.textContent = String(msg || '');
+  el.className = 'app-toast no-print show' + (type === 'error' ? ' toast-error' : (type === 'info' ? ' toast-info' : ''));
+  if (appToastTimer) clearTimeout(appToastTimer);
+  appToastTimer = setTimeout(() => {
+    el.classList.remove('show');
+  }, durationMs);
+}
+
+function setButtonLoading(btn, isLoading, loadingText) {
+  if (!btn) return;
+  if (isLoading) {
+    if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = loadingText || 'جاري...';
+  } else {
+    btn.disabled = false;
+    if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+  }
+}
+
 async function handleMasterLogin(e) {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
   const passInput = document.getElementById('masterPassInput');
   const err = document.getElementById('loginError');
+  const btn = document.getElementById('btnMasterLogin');
   const pass = passInput ? String(passInput.value || '').trim() : '';
   if (!pass) return;
   if (err) err.classList.add('hidden');
+  setButtonLoading(btn, true, 'جاري الدخول...');
 
-  let authOk = false;
-  let errText = 'كلمة المرور غير صحيحة';
+  try {
+    let authOk = false;
+    let errText = 'كلمة المرور غير صحيحة';
 
-  if (navigator.onLine) {
-    try {
-      const authData = await callAsLogin({ mode: 'master', password: pass });
-      if (authData && authData.access_token) {
-        saveAuthSession(authData);
-        authOk = true;
-      }
-    } catch (authErr) {
-      errText = (authErr && authErr.message) || 'كلمة المرور غير صحيحة';
-      authOk = false;
-    }
-  } else {
-    const data = loadData();
-    const expected = String(data.masterPassword || '1234').trim();
-    authOk = (pass === expected);
-  }
-
-  if (authOk) {
-    isLoggedIn = true;
-    if (err) err.classList.add('hidden');
-    document.getElementById('loginView').classList.add('hidden');
-    document.getElementById('mainView').classList.remove('hidden');
-    document.getElementById('btnLogout').classList.remove('hidden');
-    document.getElementById('reportDate').value = shiftDayStr();
     if (navigator.onLine) {
-      await flushOfflineQueue();
-      await pullFromSupabase();
+      try {
+        const authData = await callAsLogin({ mode: 'master', password: pass });
+        if (authData && authData.access_token) {
+          saveAuthSession(authData);
+          authOk = true;
+        }
+      } catch (authErr) {
+        errText = (authErr && authErr.message) || 'كلمة المرور غير صحيحة';
+        authOk = false;
+      }
+    } else {
+      const data = loadData();
+      const expected = String(data.masterPassword || '1234').trim();
+      authOk = (pass === expected);
     }
-    refreshCategorySelects();
-    renderEmployees();
-  } else if (err) {
-    err.textContent = errText;
-    err.classList.remove('hidden');
+
+    if (authOk) {
+      isLoggedIn = true;
+      if (err) err.classList.add('hidden');
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('mainView').classList.remove('hidden');
+      document.getElementById('btnLogout').classList.remove('hidden');
+      document.getElementById('reportDate').value = shiftDayStr();
+      if (navigator.onLine) {
+        await flushOfflineQueue();
+        await pullFromSupabase();
+      }
+      refreshCategorySelects();
+      renderEmployees();
+    } else if (err) {
+      err.textContent = errText;
+      err.classList.remove('hidden');
+    }
+  } finally {
+    setButtonLoading(btn, false);
   }
 }
 
@@ -1672,7 +1740,7 @@ function printEmployeeCodes() {
 
   const win = window.open('', '_blank');
   if (!win) {
-    alert('يرجى السماح بالنوافذ المنبثقة للطباعة.');
+    showAppToast('يرجى السماح بالنوافذ المنبثقة للطباعة.', 'error');
     return;
   }
   win.document.write(`<!DOCTYPE html>
@@ -1681,12 +1749,12 @@ function printEmployeeCodes() {
 <meta charset="UTF-8" />
 <title>رموز دخول الموظفين — ${escapeHtml(titleCat)}</title>
 <style>
-  body { font-family: Tahoma, Arial, sans-serif; margin: 20px; color: #0f172a; }
-  h2 { text-align: center; margin-bottom: 6px; }
-  p { text-align: center; color: #475569; margin-top: 0; margin-bottom: 18px; font-size: 13px; }
+  body { font-family: 'Cairo', Tahoma, Arial, sans-serif; margin: 20px; color: #161616; }
+  h2 { text-align: center; margin-bottom: 6px; color: #054239; }
+  p { text-align: center; color: #495760; margin-top: 0; margin-bottom: 18px; font-size: 13px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right; }
-  th { background: #f1f5f9; }
+  th, td { border: 1px solid #C8C1B4; padding: 8px 10px; text-align: right; }
+  th { background: #F3EFE6; color: #054239; }
   @media print { button { display: none; } }
 </style>
 </head>
@@ -1771,10 +1839,10 @@ function renderEmployees() {
       statusColor = '#854d0e';
     } else if (emp.zoneActiveStart && emp.assignedZone) {
       statusText = `في الموقع: ${emp.assignedZone} (${emp.assignedShift})`;
-      statusColor = '#1e3a8a';
+      statusColor = '#054239';
     } else if (emp.assignedZone) {
       statusText = `مكلّف: ${emp.assignedZone} (${emp.assignedShift})`;
-      statusColor = '#0369a1';
+      statusColor = '#0F6A43';
     } else if (emp.currentGate) {
       statusText = `مشغول (بوابة ${emp.currentGate})`;
       statusColor = '#991b1b';
@@ -1973,6 +2041,9 @@ function addCategory() {
   if (!data.categories.some(c => c.toLowerCase() === name.toLowerCase())) {
     data.categories.push(name);
     saveData(data);
+    showAppToast(`تمت إضافة الفئة: ${name}`, 'success');
+  } else {
+    showAppToast('هذه الفئة موجودة بالفعل', 'error');
   }
   input.value = '';
   refreshCategorySelects();
@@ -1982,7 +2053,7 @@ function addCategory() {
 function deleteCategory(catName) {
   const data = loadData();
   if (data.categories.length <= 1) {
-    alert('يجب الإبقاء على فئة واحدة على الأقل');
+    showAppToast('يجب الإبقاء على فئة واحدة على الأقل', 'error');
     return;
   }
   const fallback = data.categories.find(c => c !== catName);
@@ -1995,6 +2066,7 @@ function deleteCategory(catName) {
   refreshCategorySelects();
   renderCategories();
   renderEmployees();
+  showAppToast(`تم حذف الفئة: ${catName}`, 'info');
 }
 
 function renderCategories() {
@@ -2033,25 +2105,27 @@ function addShift() {
   const data = loadData();
   if (!Array.isArray(data.shifts)) data.shifts = [...DEFAULT_SHIFTS];
   if (data.shifts.some(s => s.trim().toLowerCase() === name.toLowerCase())) {
-    alert('هذه النوبة موجودة بالفعل');
+    showAppToast('هذه النوبة موجودة بالفعل', 'error');
     return;
   }
   data.shifts.push(name);
   saveData(data);
   if (input) input.value = '';
   renderShifts();
+  showAppToast(`تمت إضافة النوبة: ${name}`, 'success');
 }
 
 function deleteShift(shiftName) {
   const data = loadData();
   if (!Array.isArray(data.shifts) || data.shifts.length <= 1) {
-    alert('يجب الإبقاء على نوبة واحدة على الأقل');
+    showAppToast('يجب الإبقاء على نوبة واحدة على الأقل', 'error');
     return;
   }
   if (!confirm(`حذف النوبة (${shiftName})؟`)) return;
   data.shifts = data.shifts.filter(s => s !== shiftName);
   saveData(data);
   renderShifts();
+  showAppToast(`تم حذف النوبة: ${shiftName}`, 'info');
 }
 
 let lastRenderedZonesSig = '';
@@ -2102,7 +2176,7 @@ function addZone() {
   if (!name) return;
   const data = loadData();
   if (data.zones.some(z => z.name.toLowerCase() === name.toLowerCase())) {
-    alert('هذا الموقع موجود بالفعل');
+    showAppToast('هذا الموقع موجود بالفعل', 'error');
     return;
   }
   const id = 'z_' + Date.now();
@@ -2111,6 +2185,7 @@ function addZone() {
   saveData(data);
   input.value = '';
   renderZones();
+  showAppToast(`تمت إضافة الموقع: ${name}`, 'success');
 }
 
 
@@ -2126,23 +2201,24 @@ function toggleZoneInPortal(zoneId) {
 function deleteZone(zoneId) {
   const data = loadData();
   if (data.zones.length <= 1) {
-    alert('يجب الإبقاء على موقع واحد على الأقل');
+    showAppToast('يجب الإبقاء على موقع واحد على الأقل', 'error');
     return;
   }
   if (!confirm('حذف هذا الموقع نهائياً؟')) return;
   data.zones = data.zones.filter(z => z.id !== zoneId);
   saveData(data);
   renderZones();
+  showAppToast('تم حذف الموقع', 'info');
 }
 
 function printSingleQr(zoneName, qrCode) {
   const win = window.open('', '_blank', 'width=460,height=560');
-  if (!win) { alert('يرجى السماح بالنوافذ المنبثقة للطباعة'); return; }
+  if (!win) { showAppToast('يرجى السماح بالنوافذ المنبثقة للطباعة', 'error'); return; }
   const safeQrJson = JSON.stringify(String(qrCode || '')).replace(/</g, '\\u003c');
   win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>طباعة QR - ${escapeHtml(zoneName)}</title>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>
-  <style>body{font-family:Tahoma,Arial,sans-serif;text-align:center;padding:30px;} .box{border:3px solid #1e3a8a;padding:24px;border-radius:12px;display:inline-block;} h1{color:#1e3a8a;margin:0 0 8px 0;font-size:26px;} p{color:#475569;margin:0 0 18px 0;} #q{display:flex;justify-content:center;margin:16px 0;}</style>
-  </head><body><div class="box"><h1>${escapeHtml(zoneName)}</h1><p>Damascus airport AS program — امسح الرمز للمباشرة والإنهاء</p><div id="q"></div><div style="font-size:12px;color:#64748b;direction:ltr;">${escapeHtml(qrCode)}</div></div>
+  <style>body{font-family:'Cairo',Tahoma,Arial,sans-serif;text-align:center;padding:30px;color:#161616;} .box{border:3px solid #054239;border-top:6px solid #B9A779;padding:24px;border-radius:12px;display:inline-block;} h1{color:#054239;margin:0 0 8px 0;font-size:26px;} p{color:#495760;margin:0 0 18px 0;} #q{display:flex;justify-content:center;margin:16px 0;}</style>
+  </head><body><div class="box"><h1>${escapeHtml(zoneName)}</h1><p>Damascus Airport AS — امسح الرمز للمباشرة والإنهاء</p><div id="q"></div><div style="font-size:12px;color:#6b7280;direction:ltr;">${escapeHtml(qrCode)}</div></div>
   <script>window.onload=function(){new QRCode(document.getElementById('q'),{text:${safeQrJson},width:220,height:220});setTimeout(function(){window.print();},350);};<\/script></body></html>`);
   win.document.close();
 }
@@ -2290,7 +2366,7 @@ function renderReport() {
   const tbody = document.getElementById('reportTableBody');
 
   if (!isLiveShiftDate(dateVal) && !remoteReportCache.has(dateVal) && navigator.onLine) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#1e3a8a; padding:18px; font-weight:bold;">جاري استدعاء سجلات هذا اليوم من السحابة...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#054239; padding:18px; font-weight:bold;">جاري استدعاء سجلات هذا اليوم من السحابة...</td></tr>';
     fetchReportDayFromSupabase(dateVal).then(() => {
       const curDate = (document.getElementById('reportDate') && document.getElementById('reportDate').value) || shiftDayStr();
       if (curDate === dateVal && activeTab === 'reports') {
@@ -2676,18 +2752,18 @@ async function printCategoryWorkflowReport() {
 <title>تقرير سير العمل — ${escapeHtml(catTitle)} — ${escapeHtml(dateVal)}</title>
 <style>
   @page { size: A4 landscape; margin: 10mm; }
-  body { font-family: Tahoma, Arial, sans-serif; color: #0f172a; margin: 12px; font-size: 12px; }
-  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 12px; }
-  .hdr h2 { margin: 0; font-size: 16px; color: #1e3a8a; }
+  body { font-family: 'Cairo', Tahoma, Arial, sans-serif; color: #161616; margin: 12px; font-size: 12px; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #054239; padding-bottom: 8px; margin-bottom: 12px; }
+  .hdr h2 { margin: 0; font-size: 16px; color: #054239; }
   .layout { display: grid; grid-template-columns: 1fr 220px; gap: 10px; align-items: start; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { border: 1px solid #334155; padding: 5px 6px; text-align: right; }
-  th { background: #e2e8f0; font-weight: bold; text-align: center; }
-  .side-box { border: 1px solid #334155; margin-bottom: 8px; }
-  .side-title { background: #e2e8f0; font-weight: bold; text-align: center; padding: 5px; border-bottom: 1px solid #334155; }
-  .side-line { padding: 3px 6px; border-bottom: 1px dotted #cbd5e1; min-height: 16px; font-size: 11px; }
-  .sec-title { margin: 14px 0 6px; font-size: 13px; font-weight: bold; color: #1e3a8a; }
-  .total-bar { margin-top: 10px; padding: 8px 12px; background: #f1f5f9; border: 1px solid #334155; font-weight: bold; display: flex; justify-content: space-between; }
+  th, td { border: 1px solid #495760; padding: 5px 6px; text-align: right; }
+  th { background: #F3EFE6; color: #054239; font-weight: bold; text-align: center; }
+  .side-box { border: 1px solid #495760; margin-bottom: 8px; }
+  .side-title { background: #F3EFE6; color: #054239; font-weight: bold; text-align: center; padding: 5px; border-bottom: 1px solid #495760; }
+  .side-line { padding: 3px 6px; border-bottom: 1px dotted #C8C1B4; min-height: 16px; font-size: 11px; }
+  .sec-title { margin: 14px 0 6px; font-size: 13px; font-weight: bold; color: #054239; border-right: 3px solid #B9A779; padding-right: 6px; }
+  .total-bar { margin-top: 10px; padding: 8px 12px; background: #F7F4F0; border: 1px solid #054239; color: #054239; font-weight: bold; display: flex; justify-content: space-between; }
 </style>
 </head>
 <body>
@@ -2764,7 +2840,7 @@ function changeMasterPass() {
   data.masterPassword = val;
   saveData(data);
   document.getElementById('newMasterPass').value = '';
-  alert('تم تحديث كلمة المرور');
+  showAppToast('تم تحديث كلمة المرور بنجاح', 'success');
 }
 
 function refreshUIOnRemoteUpdate() {
@@ -2816,9 +2892,9 @@ function updateNetStatusBadge() {
       el.style.border = '1px solid #ef4444';
       el.textContent = `تنبيه مزامنة: ${lastSyncErrorMsg}`;
     } else {
-      el.style.background = '#e0f2fe';
-      el.style.color = '#075985';
-      el.style.border = '1px solid #0284c7';
+      el.style.background = '#E6F2F0';
+      el.style.color = '#054239';
+      el.style.border = '1px solid #B9A779';
       el.textContent = isSyncing ? `جاري مزامنة (${qLen})...` : `عمليات معلقة للمزامنة (${qLen})`;
     }
   } catch (e) {}
@@ -3531,40 +3607,59 @@ function syncDataToCloud(prevData, nextData) {
 
 async function forcePushAllToCloud() {
   if (!navigator.onLine) {
-    alert('لا يوجد اتصال بالإنترنت حالياً');
+    showAppToast('لا يوجد اتصال بالإنترنت حالياً', 'error');
     return;
   }
   const data = loadData();
   if (!confirm(`سيتم رفع جميع البيانات الموجودة على هذا الجهاز (${data.employees.length} موظف) إلى السحابة دفعة واحدة. هل تريد المتابعة؟`)) return;
+  const btn = document.getElementById('btnPushCloud');
+  setButtonLoading(btn, true, 'جاري الرفع...');
   try {
     await pushFullSnapshotToSupabase(data);
     saveOfflineQueue([]);
-    alert(`تم رفع ${data.employees.length} موظف وجميع البيانات إلى السحابة بنجاح!`);
+    showAppToast(`تم رفع ${data.employees.length} موظف وجميع البيانات إلى السحابة بنجاح`, 'success', 3500);
   } catch (e) {
-    alert('حدث خطأ أثناء الرفع للسحابة (تم الاحتفاظ بطابور المزامنة دون فقدان): ' + (e && e.message ? e.message : ''));
+    showAppToast('حدث خطأ أثناء الرفع للسحابة: ' + (e && e.message ? e.message : ''), 'error', 4200);
+  } finally {
+    setButtonLoading(btn, false);
   }
 }
 
 async function forceCloudRefresh() {
   if (!navigator.onLine) {
-    alert('لا يوجد اتصال بالإنترنت حالياً');
+    showAppToast('لا يوجد اتصال بالإنترنت حالياً', 'error');
     return;
   }
-  await flushOfflineQueue();
-  if (getOfflineQueue().length > 0) {
-    if (confirm('توجد عمليات قديمة عالقة في طابور الأوفلاين تمنع التحديث. هل تريد مسحها وسحب أحدث بيانات من السحابة؟')) {
-      saveOfflineQueue([]);
-    } else {
-      return;
+  const btn = document.getElementById('btnSyncCloud');
+  setButtonLoading(btn, true, 'جاري المزامنة...');
+  try {
+    await flushOfflineQueue();
+    if (getOfflineQueue().length > 0) {
+      if (confirm('توجد عمليات قديمة عالقة في طابور الأوفلاين تمنع التحديث. هل تريد مسحها وسحب أحدث بيانات من السحابة؟')) {
+        saveOfflineQueue([]);
+      } else {
+        return;
+      }
+    }
+    remoteReportCache.clear();
+    const updated = await pullFromSupabase();
+    if ((updated || activeTab === 'reports') && typeof refreshUIOnRemoteUpdate === 'function') {
+      refreshUIOnRemoteUpdate();
+    }
+    showAppToast('تم تحديث البيانات من السحابة بنجاح', 'success');
+  } finally {
+    setButtonLoading(btn, false);
+  }
+}
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') {
+    const editModal = document.getElementById('editModal');
+    if (editModal && !editModal.classList.contains('hidden')) {
+      closeModal();
     }
   }
-  remoteReportCache.clear();
-  const updated = await pullFromSupabase();
-  if ((updated || activeTab === 'reports') && typeof refreshUIOnRemoteUpdate === 'function') {
-    refreshUIOnRemoteUpdate();
-  }
-  alert('تم تحديث البيانات من السحابة بنجاح');
-}
+});
 
 window.addEventListener('online', () => {
   updateNetStatusBadge();

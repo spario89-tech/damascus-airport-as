@@ -1,4 +1,4 @@
-const CACHE_NAME = 'damascus-airport-as-v23';
+const CACHE_NAME = 'damascus-airport-as-v24';
 const ASSETS_TO_CACHE = [
   './master.html',
   './staff.html',
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   const url = event.request.url;
   if (url.includes('supabase.co')) return;
 
-  const isTrustedCdn = url.includes('cdn.jsdelivr.net') || url.includes('unpkg.com');
+  const isTrustedCdn = url.includes('cdn.jsdelivr.net') || url.includes('unpkg.com') || url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com');
 
   event.respondWith(
     fetch(event.request)

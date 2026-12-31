@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Damascus airport AS program - الموظفون ورؤساء الفئات</title>
+  <title>Damascus Airport AS - الموظفون ورؤساء الفئات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" />
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
@@ -502,11 +505,14 @@
       color: var(--danger);
       font-weight: 700;
       cursor: pointer;
-      padding: 0 3px;
-      min-height: auto;
+      padding: 2px 6px;
+      min-width: 28px;
+      min-height: 28px;
       line-height: 1;
-      font-size: 14px;
+      font-size: 16px;
+      border-radius: 999px;
     }
+    .task-chip-del:hover { background: rgba(180, 35, 24, 0.1); }
     .emp-tasks-preview {
       margin-top: 10px;
       padding: 8px 12px;
@@ -541,6 +547,13 @@
       color: var(--text);
     }
 
+    .table-scroll {
+      overflow: auto;
+      max-height: 68vh;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
     table {
       width: 100%;
       border-collapse: separate;
@@ -548,9 +561,6 @@
       font-size: 13.5px;
       font-variant-numeric: tabular-nums;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
     }
     th, td {
       border-bottom: 1px solid var(--border);
@@ -579,9 +589,13 @@
     tr.row-zone { background: var(--zone-bg); color: var(--zone-text); }
     tbody tr:hover { filter: brightness(0.975); }
     td button {
-      min-height: 34px;
+      min-height: 36px;
       padding: 5px 10px;
       font-size: 12px;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
     .badge {
@@ -606,6 +620,55 @@
       font-weight: 700;
       margin-top: 10px;
       font-size: 13px;
+    }
+
+    .app-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-pill);
+      padding: 10px 20px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 38, 35, 0.28);
+      z-index: 100000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: min(92vw, 420px);
+      text-align: center;
+    }
+    .app-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .app-toast.toast-error { background: var(--danger); border-color: #F2B6B8; }
+    .app-toast.toast-info { background: #002623; border-color: var(--accent); }
+
+    .subtle-footer {
+      text-align: center;
+      padding: 14px 12px 24px;
+      font-size: 12px;
+      color: var(--muted);
+      opacity: 0.72;
+      position: relative;
+      z-index: 1;
+    }
+    .subtle-footer button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      min-height: 32px;
+      padding: 4px 8px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .subtle-footer button:hover:not(:disabled) {
+      background: transparent;
+      color: var(--primary);
     }
 
     @keyframes modalFadeIn {
@@ -680,12 +743,12 @@
     }
 
     @media (max-width: 720px) {
-      header { padding: 11px 14px; }
+      header { position: static; padding: 11px 14px; }
       header h1 { font-size: 15px; }
-      .header-actions { width: 100%; justify-content: flex-start; }
-      .header-actions button { min-height: 40px; font-size: 12.5px; padding: 7px 12px; }
-      #userBadge { width: 100%; text-align: center; order: -1; }
-      .container { margin: 14px auto; padding: 0 10px 24px; }
+      .header-actions { width: 100%; justify-content: space-between; }
+      .header-actions button { min-height: 40px; font-size: 12.5px; padding: 7px 14px; }
+      #userBadge { flex: 1; text-align: center; }
+      .container { margin: 14px auto; padding: 0 10px 18px; }
       .card { padding: 14px; border-radius: 10px; }
       .gates-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
       #quickZonesGrid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -702,6 +765,7 @@
       body { background: #fff !important; color: #000 !important; }
       body::before { opacity: 0.035; background-size: 300px; }
       .card { border: none; box-shadow: none; padding: 0; }
+      .table-scroll { max-height: none; overflow: visible; border: none; }
       th { position: static; background: #f3f0ea !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
@@ -714,11 +778,9 @@
 <header>
   <div class="header-brand">
     <span class="app-logo-badge"><img src="./logo.png" alt="GACA Logo" /></span>
-    <h1>Damascus airport AS program</h1>
+    <h1>Damascus Airport AS</h1>
   </div>
   <div class="header-actions">
-    <button type="button" onclick="forceCloudRefresh()">مزامنة</button>
-    <button type="button" onclick="runMaintenanceRestart()" title="تنظيف الكاش وإعادة تشغيل البرنامج">إعادة تشغيل</button>
     <span id="userBadge" class="hidden" style="font-weight:bold; margin-left:10px;"></span>
     <button type="button" id="btnLogout" class="btn-danger hidden" onclick="logoutUser()">خروج</button>
   </div>
@@ -733,22 +795,22 @@
 
   <form id="empLoginForm" onsubmit="loginEmployee(event)">
     <div class="form-group">
-      <label>رمز الدخول</label>
-      <input type="text" id="empCodeInput" required autofocus />
+      <label for="empCodeInput">رمز الدخول</label>
+      <input type="text" id="empCodeInput" inputmode="numeric" autocomplete="one-time-code" required autofocus />
     </div>
-    <button type="submit" class="btn-primary" style="width:100%">دخول</button>
+    <button type="submit" id="btnEmpLogin" class="btn-primary" style="width:100%">دخول</button>
   </form>
 
   <form id="supLoginForm" class="hidden" onsubmit="loginSupervisor(event)">
     <div class="form-group">
-      <label>اسم المستخدم</label>
-      <input type="text" id="supUserInput" required />
+      <label for="supUserInput">اسم المستخدم</label>
+      <input type="text" id="supUserInput" autocomplete="username" required />
     </div>
     <div class="form-group">
-      <label>كلمة المرور</label>
-      <input type="password" id="supPassInput" required />
+      <label for="supPassInput">كلمة المرور</label>
+      <input type="password" id="supPassInput" autocomplete="current-password" required />
     </div>
-    <button type="submit" class="btn-primary" style="width:100%">دخول</button>
+    <button type="submit" id="btnSupLogin" class="btn-primary" style="width:100%">دخول</button>
   </form>
 
   <div id="loginError" class="error-msg hidden"></div>
@@ -756,18 +818,11 @@
 
 <div id="appView" class="container hidden">
 
-
-
   <div id="supervisorPanel" class="hidden">
     <div class="card">
-      <div class="sup-date-bar">
-        <div class="row-inline">
-          <label for="supShiftDate" style="margin:0; font-weight:700; color:var(--primary);">تاريخ المناوبة:</label>
-          <input type="date" id="supShiftDate" onchange="onSupShiftDateChange()" style="max-width:170px;" />
-          <button type="button" onclick="setSupShiftDatePreset(0)">اليوم</button>
-          <button type="button" class="btn-primary" onclick="setSupShiftDatePreset(1)">غداً (تجهيز مسبق)</button>
-        </div>
-        <span id="supShiftDateHint" class="sup-date-badge">مناوبة اليوم الحالية</span>
+      <div class="row-inline">
+        <label for="supShiftDate" style="margin:0; font-weight:700; color:var(--primary);">تاريخ المناوبة:</label>
+        <input type="date" id="supShiftDate" onchange="onSupShiftDateChange()" style="max-width:190px;" />
       </div>
     </div>
 
@@ -781,7 +836,7 @@
     <div class="card">
       <div class="card-title">توزيع المواقع والمهام</div>
       <div class="row-inline">
-        <input type="text" id="zoneEmpSearch" placeholder="بحث باسم أو رمز الموظف..." oninput="renderSupervisorControls()" style="max-width:210px;" />
+        <input type="text" id="zoneEmpSearch" placeholder="بحث بالاسم أو الرمز" oninput="renderSupervisorControls()" style="max-width:210px;" />
         <select id="zoneEmpSelect" onchange="renderSelectedEmpTasksPreview()" style="max-width:230px;"></select>
         <select id="zonePlaceSelect" style="max-width:190px;"></select>
         <select id="zoneShiftSelect" style="max-width:150px;">
@@ -790,7 +845,7 @@
           <option value="نوبة ثالثة">نوبة ثالثة</option>
           <option value="نوبة رابعة">نوبة رابعة</option>
         </select>
-        <button type="button" class="btn-primary" onclick="assignEmployeeZone()">إضافة / تثبيت مهمة</button>
+        <button type="button" class="btn-primary" onclick="assignEmployeeZone()">تثبيت مهمة</button>
       </div>
       <div id="selectedEmpTasksPreview" class="emp-tasks-preview hidden"></div>
     </div>
@@ -798,7 +853,7 @@
     <div class="card">
       <div class="card-title">تسجيل حالة</div>
       <div class="row-inline">
-        <input type="text" id="supQuickSearch" placeholder="بحث سريع بالاسم أو الرمز..." oninput="renderSupervisorControls()" style="max-width:210px;" />
+        <input type="text" id="supQuickSearch" placeholder="بحث بالاسم أو الرمز" oninput="renderSupervisorControls()" style="max-width:210px;" />
         <select id="absenceEmpSelect" style="max-width:230px;"></select>
         <select id="absenceTypeSelect" style="max-width:160px;">
           <option value="غياب">غياب</option>
@@ -813,17 +868,17 @@
       <div class="card-title">
         <span>حالة موظفي <span id="supCategoryTitle"></span></span>
         <div class="row-inline">
-          <input type="text" id="supTableSearch" placeholder="بحث بالاسم أو الرمز..." oninput="renderSupervisorTable()" style="max-width:190px;" />
+          <input type="text" id="supTableSearch" placeholder="بحث بالاسم أو الرمز" oninput="renderSupervisorTable()" style="max-width:190px;" />
           <select id="statusFilter" onchange="renderSupervisorTable()" style="max-width:185px;">
-            <option value="all">الكل (المتاح أولاً)</option>
+            <option value="all">الكل</option>
             <option value="avail">متاح فقط</option>
             <option value="busy">مشغول فقط</option>
             <option value="away">غياب / إجازة / مهمة</option>
-            <option value="active_only">إخفاء الغياب والإجازة والمهمة</option>
+            <option value="active_only">المتواجدون فقط</option>
           </select>
         </div>
       </div>
-      <div style="overflow-x:auto;">
+      <div class="table-scroll">
         <table>
           <thead>
             <tr>
@@ -847,10 +902,10 @@
 
     <div id="zoneAssignmentBox" class="zone-panel hidden">
       <div id="zoneSingleHeader">
-        <h3>توزيعك اليوم: <span id="myZoneName"></span> — <span id="myZoneShift"></span></h3>
-        <div id="myZoneStatusText" style="margin-bottom:12px; font-weight:bold;"></div>
+        <h3><span id="myZoneName"></span> — <span id="myZoneShift"></span></h3>
+        <div id="myZoneStatusText" style="margin-bottom:10px; font-weight:bold;"></div>
         <div id="myZoneTimerRow" class="hidden" style="margin-bottom:12px; font-size:15px;">
-          المدة المنقضية في الموقع: <strong id="myZoneTimer">00:00:00</strong>
+          <strong id="myZoneTimer">00:00:00</strong>
         </div>
         <div class="row-inline">
           <button type="button" id="btnStartZoneQr" class="btn-success" style="padding:10px 18px; font-size:14px;" onclick="openQrScanner('start')">مباشرة (QR)</button>
@@ -860,14 +915,14 @@
       </div>
 
       <div id="zoneTasksContainer" class="hidden">
-        <h3 style="margin-bottom:6px;">مهامك المثبّتة لنوبة اليوم (<span id="empShiftDateLabel"></span>)</h3>
+        <h3 style="margin-bottom:6px;">مهامك اليوم (<span id="empShiftDateLabel"></span>)</h3>
         <div id="zoneTasksList" class="task-list"></div>
       </div>
 
       <div id="qrInlineScanner" class="lens-scanner-box hidden">
         <div class="lens-scanner-header">
-          <span id="qrModalTitle">مسح رمز QR للموقع</span>
-          <button type="button" onclick="closeQrScanner()">إغلاق الكاميرا</button>
+          <span id="qrModalTitle">مسح رمز QR</span>
+          <button type="button" onclick="closeQrScanner()">إغلاق</button>
         </div>
         <div class="lens-viewfinder">
           <div id="qrReader"></div>
@@ -881,7 +936,7 @@
       <div>
         <div style="font-size:16px; font-weight:bold;">بوابة رقم: <span id="activeGateNum"></span></div>
         <div id="activeFlightInfo" class="hidden" style="margin-top:4px; font-size:13px; font-weight:bold;"></div>
-        <div style="margin-top:4px;">المدة المنقضية: <strong id="activeTimer">00:00:00</strong></div>
+        <div style="margin-top:4px;"><strong id="activeTimer">00:00:00</strong></div>
       </div>
       <button type="button" class="btn-danger" style="padding:12px 24px; font-size:15px;" onclick="endGateShift()">انتهاء</button>
     </div>
@@ -890,26 +945,32 @@
       <div class="card-title">المناطق</div>
       <div class="gates-grid" id="quickZonesGrid" style="margin-bottom:18px;"></div>
       <div class="card-title">البوابات</div>
-      <div id="gatesLockedNote" class="zone-locked-note hidden">أنت مباشر حالياً داخل إحدى المناطق؛ أنهِ المهمة أولاً لتتمكن من استلام بوابة أو منطقة أخرى.</div>
+      <div id="gatesLockedNote" class="zone-locked-note hidden">أنهِ المهمة الجارية أولاً</div>
       <div class="gates-grid" id="gatesGrid"></div>
     </div>
   </div>
 
 </div>
 
+<footer class="subtle-footer no-print">
+  <button type="button" id="btnFooterSync" onclick="forceCloudRefresh()">تحديث البيانات</button>
+  <span>·</span>
+  <button type="button" onclick="runMaintenanceRestart()">صيانة</button>
+</footer>
 
+<div id="appToast" class="app-toast no-print" role="status" aria-live="polite"></div>
 
-<div id="gateDetailsModal" class="modal-backdrop hidden">
+<div id="gateDetailsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target===this) closeGateDetailsModal()">
   <div class="modal">
     <div class="card-title">بوابة رقم <span id="modalGateNum"></span></div>
     <form id="gateDetailsForm" onsubmit="confirmStartGateShift(event)">
       <div class="form-group">
         <label for="gateAirlineInput">شركة الطيران</label>
-        <input type="text" id="gateAirlineInput" placeholder="مثال: السورية / أجنحة الشام..." required />
+        <input type="text" id="gateAirlineInput" required />
       </div>
       <div class="form-group">
         <label for="gateDestInput">الوجهة</label>
-        <input type="text" id="gateDestInput" placeholder="مثال: دبي / القاهرة / الرياض..." required />
+        <input type="text" id="gateDestInput" required />
       </div>
       <div class="row-inline" style="justify-content:flex-end; margin-top:14px;">
         <button type="button" onclick="closeGateDetailsModal()">إلغاء</button>
@@ -1245,37 +1306,66 @@ function setLoginMode(mode, btn) {
   document.getElementById('loginError').classList.add('hidden');
 }
 
+let appToastTimer = null;
+function showAppToast(msg, type = 'success', durationMs = 2600) {
+  const el = document.getElementById('appToast');
+  if (!el) return;
+  el.textContent = String(msg || '');
+  el.className = 'app-toast no-print show' + (type === 'error' ? ' toast-error' : (type === 'info' ? ' toast-info' : ''));
+  if (appToastTimer) clearTimeout(appToastTimer);
+  appToastTimer = setTimeout(() => {
+    el.classList.remove('show');
+  }, durationMs);
+}
+
+function setButtonLoading(btn, isLoading, loadingText) {
+  if (!btn) return;
+  if (isLoading) {
+    if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = loadingText || 'جاري...';
+  } else {
+    btn.disabled = false;
+    if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+  }
+}
+
 async function loginEmployee(e) {
   e.preventDefault();
   const code = document.getElementById('empCodeInput').value.trim();
   const err = document.getElementById('loginError');
+  const btn = document.getElementById('btnEmpLogin');
   if (!code) return;
   err.classList.add('hidden');
-
-  if (navigator.onLine) {
-    try {
-      const authData = await callAsLogin({ mode: 'employee', code });
-      if (authData && authData.access_token && authData.emp_id) {
-        saveAuthSession(authData, 'emp');
-        await pullFromSupabase();
-        startSession(authData.emp_id, 'emp');
+  setButtonLoading(btn, true, 'جاري الدخول...');
+  try {
+    if (navigator.onLine) {
+      try {
+        const authData = await callAsLogin({ mode: 'employee', code });
+        if (authData && authData.access_token && authData.emp_id) {
+          saveAuthSession(authData, 'emp');
+          await pullFromSupabase();
+          startSession(authData.emp_id, 'emp');
+          return;
+        }
+      } catch (authErr) {
+        err.textContent = (authErr && authErr.message) || 'رمز الدخول غير صحيح';
+        err.classList.remove('hidden');
         return;
       }
-    } catch (authErr) {
-      err.textContent = (authErr && authErr.message) || 'رمز الدخول غير صحيح';
+    }
+
+    const data = loadData();
+    const emp = data.employees.find(x => x.code === code);
+    if (!emp) {
+      err.textContent = 'رمز الدخول غير صحيح';
       err.classList.remove('hidden');
       return;
     }
+    startSession(emp.id, 'emp');
+  } finally {
+    setButtonLoading(btn, false);
   }
-
-  const data = loadData();
-  const emp = data.employees.find(x => x.code === code);
-  if (!emp) {
-    err.textContent = 'رمز الدخول غير صحيح';
-    err.classList.remove('hidden');
-    return;
-  }
-  startSession(emp.id, 'emp');
 }
 
 async function loginSupervisor(e) {
@@ -1283,15 +1373,17 @@ async function loginSupervisor(e) {
   const user = document.getElementById('supUserInput').value.trim();
   const pass = document.getElementById('supPassInput').value.trim();
   const err = document.getElementById('loginError');
+  const btn = document.getElementById('btnSupLogin');
   if (!user || !pass) return;
   err.classList.add('hidden');
 
   if (!navigator.onLine) {
-    err.textContent = 'يتطلب تسجيل دخول رئيس الفئة اتصالاً بالإنترنت للتحقق الآمن';
+    err.textContent = 'لا يوجد اتصال بالإنترنت';
     err.classList.remove('hidden');
     return;
   }
 
+  setButtonLoading(btn, true, 'جاري التحقق...');
   try {
     const authData = await callAsLogin({ mode: 'supervisor', username: user, password: pass });
     if (authData && authData.access_token && authData.emp_id) {
@@ -1301,9 +1393,11 @@ async function loginSupervisor(e) {
       return;
     }
   } catch (authErr) {
-    err.textContent = (authErr && authErr.message) || 'بيانات الدخول غير صحيحة أو لا تملك صلاحية رئيس فئة';
+    err.textContent = (authErr && authErr.message) || 'بيانات الدخول غير صحيحة';
     err.classList.remove('hidden');
     return;
+  } finally {
+    setButtonLoading(btn, false);
   }
 }
 
@@ -1473,15 +1567,11 @@ function renderAll() {
             </div>`;
           }
           const disableStart = !!(me.currentGate || isInZoneNow);
-          const subText = me.currentGate
-            ? 'أنهِ البوابة الحالية قبل المباشرة في الموقع'
-            : (isInZoneNow
-                ? 'أنهِ المهمة الجارية أولاً'
-                : (hoursInfo || 'بانتظار المباشرة — امسح QR عند الوصول للموقع'));
+          const subText = hoursInfo;
           return `<div class="task-card${totalMs > 0 ? ' task-done' : ''}">
             <div>
               <div style="font-weight:700; color:var(--primary); font-size:15px;">${escapeHtml(task.zone)} — <span style="color:var(--muted);">${escapeHtml(task.shift)}</span></div>
-              <div style="margin-top:3px; font-size:12.5px; color:var(--muted);">${escapeHtml(subText)}</div>
+              ${subText ? `<div style="margin-top:3px; font-size:12.5px; color:var(--muted);">${escapeHtml(subText)}</div>` : ''}
             </div>
             <button type="button" class="btn-success" ${disableStart ? 'disabled' : ''} onclick="openQrScanner('start','${escapeAttr(task.id)}')">مباشرة (QR)</button>
           </div>`;
@@ -1665,7 +1755,7 @@ function confirmStartGateShift(e) {
   const airline = (document.getElementById('gateAirlineInput').value || '').trim();
   const destination = (document.getElementById('gateDestInput').value || '').trim();
   if (!airline || !destination) {
-    alert('يرجى إدخال شركة الطيران والوجهة');
+    showAppToast('يرجى إدخال شركة الطيران والوجهة', 'error');
     return;
   }
   const data = loadData();
@@ -1723,11 +1813,11 @@ function openQrScanner(action, taskId = '') {
     const me = data.employees.find(e => e.id === currentUserId);
     if (action === 'start') {
       if (me && me.currentGate) {
-        alert('يرجى إنهاء البوابة الحالية أولاً قبل المباشرة في الموقع الثابت');
+        showAppToast('أنهِ البوابة الحالية أولاً', 'error');
         return;
       }
       if (me && me.zoneActiveStart) {
-        alert('يرجى إنهاء المهمة الجارية حالياً قبل المباشرة في موقع آخر');
+        showAppToast('أنهِ المهمة الجارية أولاً', 'error');
         return;
       }
     }
@@ -2029,18 +2119,7 @@ function getSelectedSupShiftDate() {
 function updateSupShiftDateHint() {
   const hint = document.getElementById('supShiftDateHint');
   if (!hint) return;
-  const sel = getSelectedSupShiftDate();
-  const sd = shiftDayStr();
-  const tomorrow = shiftDayOffsetStr(1);
-  if (sel === sd) {
-    hint.textContent = `مناوبة اليوم الحالية (${sel})`;
-  } else if (sel === tomorrow) {
-    hint.textContent = `تجهيز مسبق ليوم غد (${sel})`;
-  } else if (sel > sd) {
-    hint.textContent = `تجهيز مسبق ليوم (${sel})`;
-  } else {
-    hint.textContent = `عرض تاريخ (${sel})`;
-  }
+  hint.textContent = getSelectedSupShiftDate();
 }
 
 function ensureSupShiftDateInitialized() {
@@ -2115,7 +2194,7 @@ function assignEmployeeZone() {
   // Allow multiple distinct tasks for the same employee on the same shift date (avoid exact duplicate)
   const dup = emp.zoneTasks.find(t => t.date === targetDate && t.zone === zoneName && t.shift === shiftName);
   if (dup) {
-    alert(`هذه المهمة (${zoneName} - ${shiftName}) مثبّتة مسبقاً للموظف ${emp.name} في تاريخ ${targetDate}.`);
+    showAppToast(`المهمة مثبّتة مسبقاً (${zoneName} - ${shiftName})`, 'info');
     return;
   }
 
@@ -2134,6 +2213,7 @@ function assignEmployeeZone() {
   syncLegacyZoneFieldsFromTasks(emp, sd);
   saveData(data);
   renderAll();
+  showAppToast('تم تثبيت المهمة');
 }
 
 function removeEmployeeZoneTask(empId, taskId) {
@@ -2664,9 +2744,9 @@ function updateNetStatusBadge() {
       el.style.border = '1px solid #ef4444';
       el.textContent = `تنبيه مزامنة: ${lastSyncErrorMsg}`;
     } else {
-      el.style.background = '#e0f2fe';
-      el.style.color = '#075985';
-      el.style.border = '1px solid #0284c7';
+      el.style.background = '#E6F2F0';
+      el.style.color = '#054239';
+      el.style.border = '1px solid #B9A779';
       el.textContent = isSyncing ? `جاري مزامنة (${qLen})...` : `عمليات معلقة للمزامنة (${qLen})`;
     }
   } catch (e) {}
@@ -3146,23 +3226,43 @@ function syncDataToCloud(prevData, nextData) {
 
 async function forceCloudRefresh() {
   if (!navigator.onLine) {
-    alert('لا يوجد اتصال بالإنترنت حالياً');
+    showAppToast('لا يوجد اتصال بالإنترنت حالياً', 'error');
     return;
   }
-  await flushOfflineQueue();
-  if (getOfflineQueue().length > 0) {
-    if (confirm('توجد عمليات قديمة عالقة في طابور الأوفلاين تمنع التحديث. هل تريد مسحها وسحب أحدث بيانات من السحابة؟')) {
-      saveOfflineQueue([]);
-    } else {
+  const btn = document.getElementById('btnFooterSync');
+  setButtonLoading(btn, true, 'جاري التحديث...');
+  try {
+    await flushOfflineQueue();
+    if (getOfflineQueue().length > 0) {
+      if (confirm('توجد عمليات قديمة عالقة في طابور الأوفلاين تمنع التحديث. هل تريد مسحها وسحب أحدث بيانات من السحابة؟')) {
+        saveOfflineQueue([]);
+      } else {
+        return;
+      }
+    }
+    const updated = await pullFromSupabase();
+    if (updated && typeof refreshUIOnRemoteUpdate === 'function') {
+      refreshUIOnRemoteUpdate();
+    }
+    showAppToast('تم تحديث البيانات بنجاح');
+  } finally {
+    setButtonLoading(btn, false);
+  }
+}
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') {
+    const gm = document.getElementById('gateDetailsModal');
+    if (gm && !gm.classList.contains('hidden')) {
+      closeGateDetailsModal();
       return;
     }
+    const qr = document.getElementById('qrInlineScanner');
+    if (qr && !qr.classList.contains('hidden')) {
+      closeQrScanner();
+    }
   }
-  const updated = await pullFromSupabase();
-  if (updated && typeof refreshUIOnRemoteUpdate === 'function') {
-    refreshUIOnRemoteUpdate();
-  }
-  alert('تم تحديث البيانات من السحابة بنجاح');
-}
+});
 
 async function runMaintenanceRestart() {
   if (!confirm('سيتم تنظيف الكاش المؤقت وإعادة تشغيل البرنامج وسحب أحدث نسخة وبيانات من السحابة دون حذف بياناتك. هل تريد المتابعة؟')) return;
