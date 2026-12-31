@@ -671,6 +671,44 @@
       color: var(--primary);
     }
 
+    details.collapsible-card {
+      padding: 0;
+      overflow: hidden;
+    }
+    details.collapsible-card > summary.collapsible-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 18px;
+      margin: 0;
+      border-bottom: none;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    details.collapsible-card > summary.collapsible-summary::-webkit-details-marker { display: none; }
+    details.collapsible-card > summary.collapsible-summary:hover { background: var(--accent-soft); }
+    details.collapsible-card[open] > summary.collapsible-summary { border-bottom: 1px solid var(--border); }
+    .collapsible-arrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--primary);
+      font-size: 13px;
+      line-height: 1;
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+    details.collapsible-card[open] .collapsible-arrow { transform: rotate(180deg); }
+    .collapsible-body { padding: 14px 18px 16px; }
+
     @keyframes modalFadeIn {
       from { opacity: 0; transform: translateY(8px) scale(0.985); }
       to { opacity: 1; transform: translateY(0) scale(1); }
@@ -833,36 +871,46 @@
       <div class="stat-box" style="border-color:var(--away-border); color:var(--away-text);">غياب / إجازة / مهمة<strong id="statAway">0</strong></div>
     </div>
 
-    <div class="card">
-      <div class="card-title">توزيع المواقع والمهام</div>
-      <div class="row-inline">
-        <input type="text" id="zoneEmpSearch" placeholder="بحث بالاسم أو الرمز" oninput="renderSupervisorControls()" style="max-width:210px;" />
-        <select id="zoneEmpSelect" onchange="renderSelectedEmpTasksPreview()" style="max-width:230px;"></select>
-        <select id="zonePlaceSelect" style="max-width:190px;"></select>
-        <select id="zoneShiftSelect" style="max-width:150px;">
-          <option value="نوبة أولى">نوبة أولى</option>
-          <option value="نوبة ثانية">نوبة ثانية</option>
-          <option value="نوبة ثالثة">نوبة ثالثة</option>
-          <option value="نوبة رابعة">نوبة رابعة</option>
-        </select>
-        <button type="button" class="btn-primary" onclick="assignEmployeeZone()">تثبيت مهمة</button>
+    <details class="card collapsible-card">
+      <summary class="card-title collapsible-summary">
+        <span>توزيع المواقع والمهام</span>
+        <span class="collapsible-arrow" aria-hidden="true">▾</span>
+      </summary>
+      <div class="collapsible-body">
+        <div class="row-inline">
+          <input type="text" id="zoneEmpSearch" placeholder="بحث بالاسم أو الرمز" oninput="renderSupervisorControls()" style="max-width:210px;" />
+          <select id="zoneEmpSelect" onchange="renderSelectedEmpTasksPreview()" style="max-width:230px;"></select>
+          <select id="zonePlaceSelect" style="max-width:190px;"></select>
+          <select id="zoneShiftSelect" style="max-width:150px;">
+            <option value="نوبة أولى">نوبة أولى</option>
+            <option value="نوبة ثانية">نوبة ثانية</option>
+            <option value="نوبة ثالثة">نوبة ثالثة</option>
+            <option value="نوبة رابعة">نوبة رابعة</option>
+          </select>
+          <button type="button" class="btn-primary" onclick="assignEmployeeZone()">تثبيت مهمة</button>
+        </div>
+        <div id="selectedEmpTasksPreview" class="emp-tasks-preview hidden"></div>
       </div>
-      <div id="selectedEmpTasksPreview" class="emp-tasks-preview hidden"></div>
-    </div>
+    </details>
 
-    <div class="card">
-      <div class="card-title">تسجيل حالة</div>
-      <div class="row-inline">
-        <input type="text" id="supQuickSearch" placeholder="بحث بالاسم أو الرمز" oninput="renderSupervisorControls()" style="max-width:210px;" />
-        <select id="absenceEmpSelect" style="max-width:230px;"></select>
-        <select id="absenceTypeSelect" style="max-width:160px;">
-          <option value="غياب">غياب</option>
-          <option value="إجازة">إجازة</option>
-          <option value="مهمة">مهمة</option>
-        </select>
-        <button type="button" class="btn-warning" onclick="applyEmployeeAbsence()">تثبيت الحالة</button>
+    <details class="card collapsible-card">
+      <summary class="card-title collapsible-summary">
+        <span>تسجيل حالة</span>
+        <span class="collapsible-arrow" aria-hidden="true">▾</span>
+      </summary>
+      <div class="collapsible-body">
+        <div class="row-inline">
+          <input type="text" id="supQuickSearch" placeholder="بحث بالاسم أو الرمز" oninput="renderSupervisorControls()" style="max-width:210px;" />
+          <select id="absenceEmpSelect" style="max-width:230px;"></select>
+          <select id="absenceTypeSelect" style="max-width:160px;">
+            <option value="غياب">غياب</option>
+            <option value="إجازة">إجازة</option>
+            <option value="مهمة">مهمة</option>
+          </select>
+          <button type="button" class="btn-warning" onclick="applyEmployeeAbsence()">تثبيت الحالة</button>
+        </div>
       </div>
-    </div>
+    </details>
 
     <div class="card">
       <div class="card-title">
@@ -1027,13 +1075,13 @@ function shiftDayStr(tsMs = Date.now()) {
 
 function getDefaultData() {
   return {
-    masterPassword: '1234',
+    masterPassword: '',
     nextCode: 105,
     categories: [...DEFAULT_CATEGORIES],
     shifts: [...DEFAULT_SHIFTS],
     zones: DEFAULT_ZONES.map(z => Object.assign({}, z)),
     employees: [
-      { id: 'e1', name: 'أحمد العلي', code: '101', category: 'الفئة الأولى', isSupervisor: true, supervisorCategory: 'الفئة الأولى', username: 'ali', password: '123', currentGate: null, shiftStart: null, absenceStatus: '', absenceDate: '' },
+      { id: 'e1', name: 'أحمد العلي', code: '101', category: 'الفئة الأولى', isSupervisor: true, supervisorCategory: 'الفئة الأولى', username: 'ali', password: '', currentGate: null, shiftStart: null, absenceStatus: '', absenceDate: '' },
       { id: 'e2', name: 'سامر محمود', code: '102', category: 'الفئة الأولى', isSupervisor: false, supervisorCategory: '', username: '', password: '', currentGate: null, shiftStart: null, absenceStatus: '', absenceDate: '' },
       { id: 'e3', name: 'رامي حسن', code: '103', category: 'الفئة الثانية', isSupervisor: false, supervisorCategory: '', username: '', password: '', currentGate: null, shiftStart: null, absenceStatus: '', absenceDate: '' },
       { id: 'e4', name: 'خالد إبراهيم', code: '104', category: 'الفئة الثالثة', isSupervisor: false, supervisorCategory: '', username: '', password: '', currentGate: null, shiftStart: null, absenceStatus: '', absenceDate: '' }
@@ -2986,9 +3034,9 @@ async function pullFromSupabase() {
       sbRest('shifts?select=id,name,sort_order&order=sort_order.asc,created_at.asc').catch(() => null),
       sbRest('zones?select=id,name,qr_code,show_in_portal'),
       sbFetchAllRows(`employees?select=${STAFF_SAFE_EMP_COLS}&order=id.asc`),
-      sbFetchAllRows(`gate_logs?${dateFilter}&select=*&order=start_time.asc`),
-      sbFetchAllRows(`zone_logs?${dateFilter}&select=*&order=start_time.asc`),
-      sbFetchAllRows(`absence_logs?${dateFilter}&select=*`)
+      sbFetchAllRows(`gate_logs?${dateFilter}&select=id,emp_id,gate,start_time,end_time,log_date,airline,destination&order=start_time.asc`),
+      sbFetchAllRows(`zone_logs?${dateFilter}&select=id,emp_id,zone,shift,start_time,end_time,log_date&order=start_time.asc`),
+      sbFetchAllRows(`absence_logs?${dateFilter}&select=emp_id,log_date,status`)
     ]);
 
     if (localWriteEpoch !== startEpoch || getOfflineQueue().length > 0 || isSyncing) {
